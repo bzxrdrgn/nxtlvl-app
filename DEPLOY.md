@@ -78,7 +78,7 @@ Without the S3 variables the app still runs, but uploaded files are lost wheneve
 One time:
 
 ```bash
-git clone https://github.com/<your-user>/nxtlvl-app.git
+git clone https://github.com/bzxrdrgn/nxtlvl-app.git
 cd nxtlvl-app
 ```
 
