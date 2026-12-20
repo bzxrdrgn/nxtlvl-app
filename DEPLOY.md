@@ -33,14 +33,16 @@ On your laptop nothing changes: `./mvnw spring-boot:run` still uses the local H2
 ### 2. Add the database
 
 1. In the project, open **Storage → Create Database → Neon (Serverless Postgres)**, accept the free plan, and
-   **Connect** it to this project for all environments.
-2. That adds `DATABASE_URL`. The app spots it and switches to PostgreSQL by itself.
+   **Connect** it to this project with the connection name/prefix `NEON` (see step 3).
+2. That adds `NEON_DATABASE_URL` (or `DATABASE_URL` without a prefix). The app spots it and switches to PostgreSQL by itself.
 
 ### 3. File storage for course materials
 
-Nothing to do: the Neon integration also adds `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and
-`AWS_REGION` (Neon Object Storage). The app picks them up, creates a bucket called `nxtlvl-materials` on first start,
-and browsers upload and download straight from it.
+Neon also gives the project S3-compatible file storage (Neon Object Storage). Vercel reserves the plain `AWS_*`
+variable names, so connect the database with the **prefix `NEON`** (Storage → the database → Projects → connect,
+"Custom Prefix" / "Connection Name" = `NEON`). That gives `NEON_DATABASE_URL`, `NEON_AWS_ENDPOINT_URL_S3`,
+`NEON_AWS_ACCESS_KEY_ID`, `NEON_AWS_SECRET_ACCESS_KEY` and `NEON_AWS_REGION`, which the app reads. It creates a
+bucket called `nxtlvl-materials` on first start, and browsers upload and download straight from it.
 
 To use another S3-compatible service instead (Cloudflare R2, AWS S3...), set `S3_BUCKET`, `S3_ENDPOINT`,
 `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (and `S3_REGION` for AWS). Those win over the Neon values.

@@ -15,8 +15,11 @@ public final class DatabaseUrl {
     /** Returns true when a PostgreSQL database is configured, either directly (DB_URL) or through DATABASE_URL. */
     public static boolean applyFromEnvironment(Map<String, String> env) {
         if (notBlank(env.get("DB_URL"))) return env.get("DB_URL").startsWith("jdbc:postgresql:");
-        String url = notBlank(env.get("DATABASE_URL")) ? env.get("DATABASE_URL") : env.get("POSTGRES_URL");
-        if (!notBlank(url)) return false;
+        String url = null;
+        for (String name : new String[] {"DATABASE_URL", "NEON_DATABASE_URL", "POSTGRES_URL", "NEON_POSTGRES_URL"}) {
+            if (notBlank(env.get(name))) { url = env.get(name); break; }
+        }
+        if (url == null) return false;
         Jdbc jdbc = toJdbc(url);
         System.setProperty("DB_URL", jdbc.url());
         if (jdbc.user() != null) System.setProperty("DB_USER", jdbc.user());

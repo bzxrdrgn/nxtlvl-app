@@ -9,7 +9,9 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,10 +30,13 @@ public class DataSeeder implements ApplicationRunner {
     private final PaymentRepository payments;
     private final AnnouncementRepository announcements;
     private final PasswordEncoder encoder;
+    private final TransactionTemplate tx;
 
     public DataSeeder(SeedProperties props, AppUserRepository users, CourseRepository courses,
                       EnrollmentRepository enrollments, GradeRepository grades, PaymentRepository payments,
-                      AnnouncementRepository announcements, PasswordEncoder encoder) {
+                      AnnouncementRepository announcements, PasswordEncoder encoder,
+                      PlatformTransactionManager txManager) {
+        this.tx = new TransactionTemplate(txManager);
         this.props = props;
         this.users = users;
         this.courses = courses;
@@ -43,8 +48,16 @@ public class DataSeeder implements ApplicationRunner {
     }
 
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
+        try {
+            tx.executeWithoutResult(status -> seed());
+        } catch (DataIntegrityViolationException e) {
+            // Several app instances can start at once on a fresh database (as on Vercel); another one seeded it first.
+            log.info("Database was seeded by another instance");
+        }
+    }
+
+    private void seed() {
         if (users.count() > 0) return;
 
         AppUser admin = new AppUser();
