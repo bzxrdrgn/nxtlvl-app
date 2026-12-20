@@ -1,0 +1,108 @@
+package com.lmscrm;
+
+import com.lmscrm.domain.Material;
+import com.lmscrm.repository.CourseRepository;
+import com.lmscrm.repository.MaterialRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.context.support.WithUserDetails;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class PlatformTests {
+
+    @Autowired MockMvc mvc;
+    @Autowired CourseRepository courses;
+    @Autowired MaterialRepository materials;
+    @Autowired com.lmscrm.repository.AppUserRepository users;
+    @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
+
+    @Test
+    void anonymousUsersAreSentToLogin() throws Exception {
+        mvc.perform(get("/admin")).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void seededAdminCanSignIn() throws Exception {
+        mvc.perform(formLogin("/login").user("admin@lms.local").password("admin123"))
+                .andExpect(authenticated().withRoles("ADMIN"));
+    }
+
+    @Test
+    @WithUserDetails("alice@student.local")
+    void studentsCannotOpenTheBusinessSide() throws Exception {
+        mvc.perform(get("/admin")).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/students")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithUserDetails("admin@lms.local")
+    void adminPagesRender() throws Exception {
+        for (String url : List.of("/admin", "/admin/students", "/admin/performance", "/admin/courses",
+                "/admin/grades", "/admin/payments", "/admin/announcements", "/admin/account",
+                "/admin/students/new", "/admin/courses/new", "/admin/grades/new", "/admin/payments/new")) {
+            mvc.perform(get(url)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/admin")).andExpect(content().string(containsString("Students who need attention")));
+        mvc.perform(get("/admin/students/export.csv")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("alice@student.local")));
+    }
+
+    @Test
+    @WithUserDetails("admin@lms.local")
+    void adminCanCreateAStudent() throws Exception {
+        mvc.perform(post("/admin/students/save").with(csrf())
+                        .param("fullName", "Test Person").param("email", "test.person@student.local")
+                        .param("status", "ACTIVE").param("enabled", "true").param("password", "secret12"))
+                .andExpect(status().is3xxRedirection());
+        var saved = users.findByEmailIgnoreCase("test.person@student.local").orElseThrow();
+        assertThat(saved.getRole()).isEqualTo(com.lmscrm.domain.Role.STUDENT);
+        assertThat(encoder.matches("secret12", saved.getPasswordHash())).isTrue();
+    }
+
+    @Test
+    void uploadedMaterialIsOnlyDownloadableByEnrolledStudents() throws Exception {
+        Long javaId = courses.findAll().stream().filter(c -> c.getTitle().equals("Java Fundamentals")).findFirst().orElseThrow().getId();
+        MockMultipartFile file = new MockMultipartFile("file", "week1.pdf", "application/pdf", "PDF-BYTES".getBytes());
+
+        mvc.perform(multipart("/admin/courses/{id}/materials", javaId).file(file).param("title", "Week 1 slides")
+                        .with(csrf()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("admin@lms.local").roles("ADMIN")))
+                .andExpect(status().is3xxRedirection());
+
+        Material m = materials.findByCourseIdOrderByUploadedAtDesc(javaId).getFirst();
+        assertThat(m.getTitle()).isEqualTo("Week 1 slides");
+
+        // Alice is enrolled in Java Fundamentals; Chen is not.
+        mvc.perform(get("/student/materials/{id}/download", m.getId())
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("alice@student.local").roles("STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes("PDF-BYTES".getBytes()));
+        mvc.perform(get("/student/materials/{id}/download", m.getId())
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("chen@student.local").roles("STUDENT")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithUserDetails("alice@student.local")
+    void studentPortalRenders() throws Exception {
+        mvc.perform(get("/student")).andExpect(status().isOk()).andExpect(content().string(containsString("Java Fundamentals")));
+        mvc.perform(get("/student/grades")).andExpect(status().isOk()).andExpect(content().string(containsString("Midterm")));
+        mvc.perform(get("/student/payments")).andExpect(status().isOk());
+        mvc.perform(get("/student/profile")).andExpect(status().isOk());
+    }
+}

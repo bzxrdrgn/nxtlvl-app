@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Announcements')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('ann')}"></nav>
+<main class="main">
+    <h1>Announcements</h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <form class="card" method="post" th:action="@{/admin/announcements}">
+        <div class="grid2">
+            <div><label>Title</label><input name="title" required></div>
+            <div><label>Audience</label><select name="courseId"><option value="">All students</option>
+                <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.title}"></option></select></div>
+        </div>
+        <label>Message</label><textarea name="body"></textarea>
+        <p><button class="btn">Post</button></p>
+    </form>
+    <div class="card" th:each="a : ${announcements}">
+        <strong th:text="${a.title}"></strong>
+        <small class="muted"> · <span th:text="${a.course?.title} ?: 'All students'"></span> · <span th:text="${#temporals.format(a.postedAt, 'd MMM yyyy HH:mm')}"></span></small>
+        <form class="inline right" method="post" th:action="@{/admin/announcements/{id}/delete(id=${a.id})}"><button class="btn sec sm">Delete</button></form>
+        <p th:text="${a.body}" style="white-space:pre-line"></p>
+    </div>
+</main></div></body></html>

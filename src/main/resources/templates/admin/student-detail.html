@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${s.fullName})}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('students')}"></nav>
+<main class="main">
+    <h1><span th:text="${s.fullName}"></span>
+        <span class="badge" th:classappend="'b-' + ${s.status}" th:text="${s.status}"></span>
+        <span class="badge b-risk" th:if="${summary.atRisk()}">At risk</span>
+        <a class="btn sec sm right" th:href="@{/admin/students/{id}/edit(id=${s.id})}">Edit</a></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="stats">
+        <div class="stat"><div class="n" th:text="${summary.courses()}"></div><div class="l">Courses</div></div>
+        <div class="stat"><div class="n" th:text="${summary.averageLabel()}"></div><div class="l">Average grade</div></div>
+        <div class="stat"><div class="n" th:text="${summary.paid()}"></div><div class="l">Paid</div></div>
+        <div class="stat"><div class="n" th:text="${summary.outstanding()}"></div><div class="l">Outstanding</div></div>
+    </div>
+    <div class="row">
+        <div class="card">
+            <h2>Contact</h2>
+            <p><a th:href="'mailto:' + ${s.email}" th:text="${s.email}"></a><br>
+               <span th:text="${s.phone}"></span><br>
+               <span class="muted" th:text="${s.address}"></span></p>
+            <p class="muted">Joined <span th:text="${#temporals.format(s.createdAt, 'd MMM yyyy')}"></span>
+               <span th:if="${s.dateOfBirth}"> · Born <span th:text="${#temporals.format(s.dateOfBirth, 'd MMM yyyy')}"></span></span></p>
+            <p th:if="${s.notes}" th:text="${s.notes}" style="white-space:pre-line"></p>
+        </div>
+        <div class="card">
+            <h2>Courses</h2>
+            <table>
+                <tr th:each="e : ${enrollments}">
+                    <td><a th:href="@{/admin/courses/{id}(id=${e.course.id})}" th:text="${e.course.title}"></a></td>
+                    <td class="num"><form class="inline" method="post" th:action="@{/admin/students/{id}/unenroll/{e}(id=${s.id},e=${e.id})}"
+                        onsubmit="return confirm('Remove from this course?')"><button class="btn sec sm">Remove</button></form></td>
+                </tr>
+            </table>
+            <form class="toolbar" method="post" th:action="@{/admin/students/{id}/enroll(id=${s.id})}" th:unless="${availableCourses.isEmpty()}" style="margin-top:12px">
+                <select name="courseId"><option th:each="c : ${availableCourses}" th:value="${c.id}" th:text="${c.title}"></option></select>
+                <button class="btn sm">Enroll</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Grades <a class="btn sm right" th:href="@{/admin/grades/new(studentId=${s.id})}">Add grade</a></h2>
+        <p class="muted" th:if="${grades.isEmpty()}">No grades yet.</p>
+        <table th:unless="${grades.isEmpty()}">
+            <tr><th>Date</th><th>Course</th><th>Assessment</th><th class="num">Score</th><th>Grade</th><th></th></tr>
+            <tr th:each="g : ${grades}">
+                <td th:text="${g.gradedOn}"></td><td th:text="${g.course.title}"></td><td th:text="${g.assessment}"></td>
+                <td class="num" th:text="${g.score} + ' / ' + ${g.maxScore} + ' (' + ${g.percent} + '%)'"></td>
+                <td><span class="badge" th:classappend="'b-' + ${g.letter}" th:text="${g.letter}"></span></td>
+                <td class="num"><a class="btn sec sm" th:href="@{/admin/grades/{id}/edit(id=${g.id})}">Edit</a></td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Payments <a class="btn sm right" th:href="@{/admin/payments/new(studentId=${s.id})}">Add payment</a></h2>
+        <p class="muted" th:if="${payments.isEmpty()}">No payments yet.</p>
+        <table th:unless="${payments.isEmpty()}">
+            <tr><th>Due</th><th>For</th><th class="num">Amount</th><th>Status</th><th>Paid on</th><th></th></tr>
+            <tr th:each="p : ${payments}">
+                <td th:text="${p.dueDate}"></td><td th:text="${p.course?.title} ?: 'General'"></td>
+                <td class="num" th:text="${p.amount} + ' ' + ${p.currency}"></td>
+                <td><span class="badge" th:classappend="'b-' + (${p.effectivelyOverdue} ? 'OVERDUE' : ${p.status})" th:text="${p.effectivelyOverdue} ? 'OVERDUE' : ${p.status}"></span></td>
+                <td th:text="${p.paidOn}"></td>
+                <td class="num">
+                    <form class="inline" method="post" th:if="${p.status.name() != 'PAID'}" th:action="@{/admin/payments/{id}/mark-paid(id=${p.id})}">
+                        <input type="hidden" name="returnTo" th:value="'/admin/students/' + ${s.id}"><button class="btn sm">Mark paid</button></form>
+                    <a class="btn sec sm" th:href="@{/admin/payments/{id}/edit(id=${p.id})}">Edit</a></td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Contact log</h2>
+        <form method="post" th:action="@{/admin/students/{id}/notes(id=${s.id})}">
+            <div class="toolbar"><select name="channel"><option>Call</option><option>Email</option><option>Meeting</option><option>Other</option></select></div>
+            <textarea name="text" placeholder="What was discussed?" required></textarea>
+            <p><button class="btn sm">Add note</button></p>
+        </form>
+        <div th:each="n : ${notes}" style="border-top:1px solid var(--line);padding:10px 0">
+            <small class="muted"><span th:text="${n.channel}"></span> · <span th:text="${#temporals.format(n.createdAt, 'd MMM yyyy HH:mm')}"></span> · <span th:text="${n.author}"></span></small>
+            <div th:text="${n.text}" style="white-space:pre-line"></div>
+        </div>
+    </div>
+
+    <form method="post" th:action="@{/admin/students/{id}/delete(id=${s.id})}"
+          onsubmit="return confirm('Delete this student and all their grades, payments and notes? This cannot be undone.')">
+        <button class="btn danger sm">Delete student</button></form>
+</main></div></body></html>

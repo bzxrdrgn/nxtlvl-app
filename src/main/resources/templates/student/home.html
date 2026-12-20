@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My courses')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: studentNav('home')}"></nav>
+<main class="main">
+    <h1>Welcome back, <span th:text="${me.fullName}"></span></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="stats">
+        <div class="stat"><div class="n" th:text="${summary.courses()}"></div><div class="l">Courses</div></div>
+        <div class="stat"><div class="n" th:text="${summary.averageLabel()}"></div><div class="l">Average grade</div></div>
+        <div class="stat"><div class="n" th:text="${summary.outstanding()}"></div><div class="l">Amount due</div></div>
+    </div>
+    <div class="row">
+        <div style="flex:2">
+            <div class="card" th:if="${enrollments.isEmpty()}"><p class="muted">You are not enrolled in any course yet.</p></div>
+            <div class="card" th:each="e : ${enrollments}" th:if="${e.course.published}">
+                <h2><a th:href="@{/student/courses/{id}(id=${e.course.id})}" th:text="${e.course.title}"></a></h2>
+                <p class="muted" th:text="${e.course.description}"></p>
+                <a class="btn sm" th:href="@{/student/courses/{id}(id=${e.course.id})}">Open materials</a>
+            </div>
+        </div>
+        <div>
+            <div class="card">
+                <h2>Announcements</h2>
+                <p class="muted" th:if="${announcements.isEmpty()}">Nothing new.</p>
+                <div th:each="a : ${announcements}" style="margin-bottom:10px">
+                    <strong th:text="${a.title}"></strong><br>
+                    <small class="muted" th:text="(${a.course?.title} ?: 'Everyone') + ' · ' + ${#temporals.format(a.postedAt, 'd MMM')}"></small>
+                    <div th:text="${a.body}"></div>
+                </div>
+            </div>
+            <div class="card">
+                <h2>Recent grades</h2>
+                <p class="muted" th:if="${recentGrades.isEmpty()}">No grades yet.</p>
+                <div th:each="g : ${recentGrades}" style="margin-bottom:6px">
+                    <span th:text="${g.assessment}"></span> <small class="muted" th:text="${g.course.title}"></small>
+                    <span class="badge right" th:classappend="'b-' + ${g.letter}" th:text="${g.percent} + '%'"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</main></div></body></html>

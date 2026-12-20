@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${course.title})}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: studentNav('home')}"></nav>
+<main class="main">
+    <h1 th:text="${course.title}"></h1>
+    <p class="muted" th:text="${course.description}"></p>
+    <div class="card" th:unless="${announcements.isEmpty()}">
+        <h2>Announcements</h2>
+        <div th:each="a : ${announcements}" style="margin-bottom:10px">
+            <strong th:text="${a.title}"></strong> <small class="muted" th:text="${#temporals.format(a.postedAt, 'd MMM yyyy')}"></small>
+            <div th:text="${a.body}" style="white-space:pre-line"></div>
+        </div>
+    </div>
+    <div class="card">
+        <h2>Learning materials</h2>
+        <p class="muted" th:if="${materials.isEmpty()}">Your teacher has not uploaded materials yet.</p>
+        <div class="material" th:each="m : ${materials}">
+            <div><strong th:text="${m.title}"></strong> <small class="muted" th:text="${m.readableSize}"></small>
+                <div class="muted" th:text="${m.description}"></div></div>
+            <a class="btn sm" th:href="@{/student/materials/{id}/download(id=${m.id})}">Download</a>
+        </div>
+    </div>
+    <div class="card">
+        <h2>My grades in this course</h2>
+        <p class="muted" th:if="${grades.isEmpty()}">No grades yet.</p>
+        <table th:unless="${grades.isEmpty()}">
+            <tr><th>Assessment</th><th class="num">Score</th><th>Grade</th><th>Feedback</th></tr>
+            <tr th:each="g : ${grades}"><td th:text="${g.assessment}"></td>
+                <td class="num" th:text="${g.score} + ' / ' + ${g.maxScore}"></td>
+                <td><span class="badge" th:classappend="'b-' + ${g.letter}" th:text="${g.letter} + ' · ' + ${g.percent} + '%'"></span></td>
+                <td th:text="${g.feedback}"></td></tr>
+        </table>
+    </div>
+</main></div></body></html>

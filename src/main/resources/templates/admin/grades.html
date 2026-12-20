@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Grades')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('grades')}"></nav>
+<main class="main">
+    <h1>Grades <a class="btn right" th:href="@{/admin/grades/new(courseId=${courseId})}">Add grade</a></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <form class="toolbar" method="get">
+        <div><label>Course</label><select name="courseId"><option value="">All courses</option>
+            <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.title}" th:selected="${c.id == courseId}"></option></select></div>
+        <div><button class="btn sec">Filter</button></div>
+    </form>
+    <div class="card">
+        <p class="muted" th:if="${grades.isEmpty()}">No grades yet.</p>
+        <table th:unless="${grades.isEmpty()}">
+            <tr><th>Date</th><th>Student</th><th>Course</th><th>Assessment</th><th class="num">Score</th><th>Grade</th><th></th></tr>
+            <tr th:each="g : ${grades}">
+                <td th:text="${g.gradedOn}"></td>
+                <td><a th:href="@{/admin/students/{id}(id=${g.student.id})}" th:text="${g.student.fullName}"></a></td>
+                <td th:text="${g.course.title}"></td><td th:text="${g.assessment}"></td>
+                <td class="num" th:text="${g.score} + ' / ' + ${g.maxScore}"></td>
+                <td><span class="badge" th:classappend="'b-' + ${g.letter}" th:text="${g.letter} + ' · ' + ${g.percent} + '%'"></span></td>
+                <td class="num" style="white-space:nowrap"><a class="btn sec sm" th:href="@{/admin/grades/{id}/edit(id=${g.id})}">Edit</a>
+                    <form class="inline" method="post" th:action="@{/admin/grades/{id}/delete(id=${g.id})}" onsubmit="return confirm('Delete this grade?')">
+                        <button class="btn danger sm">Delete</button></form></td>
+            </tr>
+        </table>
+    </div>
+</main></div></body></html>

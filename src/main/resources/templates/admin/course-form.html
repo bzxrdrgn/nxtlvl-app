@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Course')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('courses')}"></nav>
+<main class="main">
+    <h1 th:text="${course.id == null} ? 'Add course' : 'Edit course'"></h1>
+    <form class="card" th:action="@{/admin/courses/save}" th:object="${course}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <label>Title</label><input th:field="*{title}" required>
+        <small class="muted" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></small>
+        <label>Description</label><textarea th:field="*{description}"></textarea>
+        <label>Price</label><input type="number" step="0.01" min="0" th:field="*{price}">
+        <label><input type="checkbox" th:field="*{published}"> Visible to enrolled students</label>
+        <p><button class="btn">Save</button> <a class="btn sec" th:href="@{/admin/courses}">Cancel</a></p>
+    </form>
+</main></div></body></html>

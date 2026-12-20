@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Student')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('students')}"></nav>
+<main class="main">
+    <h1 th:text="${student.id == null} ? 'Add student' : 'Edit ' + ${student.fullName}"></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <form class="card" th:action="@{/admin/students/save}" th:object="${student}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <div class="grid2">
+            <div><label>Full name</label><input th:field="*{fullName}" required>
+                <small class="muted" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></small></div>
+            <div><label>Email (used to sign in)</label><input type="email" th:field="*{email}" required>
+                <small class="muted" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small></div>
+            <div><label>Phone</label><input th:field="*{phone}"></div>
+            <div><label>Date of birth</label><input type="date" th:field="*{dateOfBirth}"></div>
+            <div><label>Status</label><select th:field="*{status}"><option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"></option></select></div>
+            <div><label th:text="${student.id == null} ? 'Password' : 'New password (leave blank to keep)'">Password</label>
+                <input type="password" name="password" autocomplete="new-password" th:required="${student.id == null}"></div>
+        </div>
+        <label>Address</label><input th:field="*{address}">
+        <label>Internal notes</label><textarea th:field="*{notes}"></textarea>
+        <label><input type="checkbox" th:field="*{enabled}"> Account can sign in</label>
+        <p><button class="btn">Save</button> <a class="btn sec" th:href="@{/admin/students}">Cancel</a></p>
+    </form>
+</main></div></body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Performance')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('perf')}"></nav>
+<main class="main">
+    <h1>Student performance <a class="btn sec sm right" th:href="@{/admin/students/export.csv}">Export CSV</a></h1>
+    <div class="card">
+        <table>
+            <tr><th>Student</th><th>Status</th><th class="num">Courses</th><th class="num">Graded items</th><th>Average</th><th class="num">Paid</th><th class="num">Outstanding</th><th></th></tr>
+            <tr th:each="r : ${rows}">
+                <td><a th:href="@{/admin/students/{id}(id=${r.student().id})}" th:text="${r.student().fullName}"></a></td>
+                <td><span class="badge" th:classappend="'b-' + ${r.student().status}" th:text="${r.student().status}"></span></td>
+                <td class="num" th:text="${r.courses()}"></td>
+                <td class="num" th:text="${r.gradedItems()}"></td>
+                <td style="min-width:140px"><span th:text="${r.averageLabel()}"></span>
+                    <div class="meter" th:if="${r.averagePercent() != null}"><span th:style="'width:' + ${r.averagePercent()} + '%'"></span></div></td>
+                <td class="num" th:text="${r.paid()}"></td>
+                <td class="num" th:text="${r.outstanding()}"></td>
+                <td><span class="badge b-risk" th:if="${r.atRisk()}">At risk</span></td>
+            </tr>
+        </table>
+    </div>
+</main></div></body></html>

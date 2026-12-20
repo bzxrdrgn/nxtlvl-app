@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · NXTLVL APP'">NXTLVL APP</title>
+    <link rel="icon" type="image/png" th:href="@{/img/favicon.png}">
+    <link rel="apple-touch-icon" th:href="@{/img/apple-touch-icon.png}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<nav th:fragment="adminNav(active)" class="side">
+    <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Business console</small></div>
+    <a th:href="@{/admin}" th:classappend="${active == 'dash'} ? 'on'">Dashboard</a>
+    <a th:href="@{/admin/students}" th:classappend="${active == 'students'} ? 'on'">Students</a>
+    <a th:href="@{/admin/performance}" th:classappend="${active == 'perf'} ? 'on'">Performance</a>
+    <a th:href="@{/admin/courses}" th:classappend="${active == 'courses'} ? 'on'">Courses &amp; materials</a>
+    <a th:href="@{/admin/grades}" th:classappend="${active == 'grades'} ? 'on'">Grades</a>
+    <a th:href="@{/admin/payments}" th:classappend="${active == 'payments'} ? 'on'">Payments</a>
+    <a th:href="@{/admin/announcements}" th:classappend="${active == 'ann'} ? 'on'">Announcements</a>
+    <div class="who">
+        <div th:text="${me?.fullName}">Admin</div>
+        <a th:href="@{/admin/account}">Account</a>
+        <form th:action="@{/logout}" method="post"><button>Sign out</button></form>
+    </div>
+</nav>
+
+<nav th:fragment="studentNav(active)" class="side">
+    <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Student portal</small></div>
+    <a th:href="@{/student}" th:classappend="${active == 'home'} ? 'on'">My courses</a>
+    <a th:href="@{/student/grades}" th:classappend="${active == 'grades'} ? 'on'">My grades</a>
+    <a th:href="@{/student/payments}" th:classappend="${active == 'payments'} ? 'on'">My payments</a>
+    <a th:href="@{/student/profile}" th:classappend="${active == 'profile'} ? 'on'">Profile</a>
+    <div class="who">
+        <div th:text="${me?.fullName}">Student</div>
+        <form th:action="@{/logout}" method="post"><button>Sign out</button></form>
+    </div>
+</nav>
+
+<div th:fragment="flash">
+    <div class="flash ok" th:if="${success}" th:text="${success}"></div>
+    <div class="flash err" th:if="${error}" th:text="${error}"></div>
+</div>
+
+</body>
+</html>

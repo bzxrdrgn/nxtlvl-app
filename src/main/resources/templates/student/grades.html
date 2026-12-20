@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My grades')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: studentNav('grades')}"></nav>
+<main class="main">
+    <h1>My grades</h1>
+    <div class="stats"><div class="stat"><div class="n" th:text="${summary.averageLabel()}"></div><div class="l">Overall average</div></div></div>
+    <div class="card">
+        <p class="muted" th:if="${grades.isEmpty()}">No grades yet.</p>
+        <table th:unless="${grades.isEmpty()}">
+            <tr><th>Date</th><th>Course</th><th>Assessment</th><th class="num">Score</th><th>Grade</th><th>Feedback</th></tr>
+            <tr th:each="g : ${grades}"><td th:text="${g.gradedOn}"></td><td th:text="${g.course.title}"></td>
+                <td th:text="${g.assessment}"></td><td class="num" th:text="${g.score} + ' / ' + ${g.maxScore}"></td>
+                <td><span class="badge" th:classappend="'b-' + ${g.letter}" th:text="${g.letter} + ' · ' + ${g.percent} + '%'"></span></td>
+                <td th:text="${g.feedback}"></td></tr>
+        </table>
+    </div>
+</main></div></body></html>

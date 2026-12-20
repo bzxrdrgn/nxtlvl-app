@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Courses')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('courses')}"></nav>
+<main class="main">
+    <h1>Courses &amp; materials <a class="btn right" th:href="@{/admin/courses/new}">Add course</a></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="card">
+        <p class="muted" th:if="${rows.isEmpty()}">No courses yet.</p>
+        <table th:unless="${rows.isEmpty()}">
+            <tr><th>Course</th><th class="num">Price</th><th class="num">Students</th><th class="num">Materials</th><th>Visible</th></tr>
+            <tr th:each="r : ${rows}">
+                <td><a th:href="@{/admin/courses/{id}(id=${r.key.id})}" th:text="${r.key.title}"></a></td>
+                <td class="num" th:text="${r.key.price}"></td>
+                <td class="num" th:text="${r.value[0]}"></td>
+                <td class="num" th:text="${r.value[1]}"></td>
+                <td th:text="${r.key.published} ? 'Yes' : 'Hidden'"></td>
+            </tr>
+        </table>
+    </div>
+</main></div></body></html>
