@@ -7,7 +7,7 @@ Vercel builds the `Dockerfile` in this folder and runs it on its Container runti
 Because Vercel's disk is wiped whenever the app restarts, production keeps:
 
 - **data** in PostgreSQL (Neon, added from the Vercel dashboard),
-- **uploaded materials** in S3-compatible storage (Cloudflare R2 recommended), uploaded straight from the browser,
+- **uploaded materials** in S3-compatible storage (Neon Object Storage, which comes with the database), uploaded straight from the browser,
 - **sign-ins** in the database, so nobody is logged out when Vercel restarts the app.
 
 On your laptop nothing changes: `./mvnw spring-boot:run` still uses the local H2 database and `data/uploads`.
@@ -36,40 +36,21 @@ On your laptop nothing changes: `./mvnw spring-boot:run` still uses the local H2
    **Connect** it to this project for all environments.
 2. That adds `DATABASE_URL`. The app spots it and switches to PostgreSQL by itself.
 
-### 3. Add file storage for course materials (Cloudflare R2)
+### 3. File storage for course materials
 
-1. In the Cloudflare dashboard open **R2 Object Storage**, create a bucket (e.g. `nxtlvl-materials`).
-2. Bucket **Settings → CORS policy → Edit**, paste this, replacing the domain with your Vercel domain:
+Nothing to do: the Neon integration also adds `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and
+`AWS_REGION` (Neon Object Storage). The app picks them up, creates a bucket called `nxtlvl-materials` on first start,
+and browsers upload and download straight from it.
 
-   ```json
-   [
-     {
-       "AllowedOrigins": ["https://YOUR-PROJECT.vercel.app"],
-       "AllowedMethods": ["PUT", "GET"],
-       "AllowedHeaders": ["Content-Type"],
-       "MaxAgeSeconds": 3600
-     }
-   ]
-   ```
-
-3. **R2 → Manage API tokens → Create API token**, permission **Object Read & Write**, limited to that bucket.
-   Copy the Access Key ID, the Secret Access Key, and the S3 endpoint (`https://<account-id>.r2.cloudflarestorage.com`).
-4. In Vercel: **Settings → Environment Variables**, add:
-
-   | Name | Value |
-   |---|---|
-   | `S3_BUCKET` | `nxtlvl-materials` |
-   | `S3_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
-   | `S3_ACCESS_KEY_ID` | from step 3 |
-   | `S3_SECRET_ACCESS_KEY` | from step 3 |
-
-   (AWS S3 works too: set `S3_REGION`, e.g. `eu-west-1`, and leave `S3_ENDPOINT` empty.)
+To use another S3-compatible service instead (Cloudflare R2, AWS S3...), set `S3_BUCKET`, `S3_ENDPOINT`,
+`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (and `S3_REGION` for AWS). Those win over the Neon values.
+The bucket needs a CORS rule allowing `PUT` and `GET` from your site.
 
 ### 4. Redeploy
 
 **Deployments → ⋯ on the latest → Redeploy.** Open the URL and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 
-Without the S3 variables the app still runs, but uploaded files are lost whenever Vercel restarts it.
+Without any storage variables the app still runs, but uploaded files are lost whenever Vercel restarts it.
 
 ---
 

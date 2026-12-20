@@ -2,6 +2,8 @@ package com.lmscrm.service;
 
 import com.lmscrm.config.StorageProperties;
 import com.lmscrm.domain.Material;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,8 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.model.CORSRule;
+import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -32,6 +36,7 @@ import java.time.Duration;
  */
 public class S3StorageService implements StorageService {
 
+    private static final Logger log = LoggerFactory.getLogger(S3StorageService.class);
     private static final String PREFIX = "materials/";
     private static final Duration LINK_TTL = Duration.ofMinutes(15);
 
@@ -56,6 +61,38 @@ public class S3StorageService implements StorageService {
         }
         this.s3 = client.build();
         this.presigner = pre.build();
+        ensureBucket();
+    }
+
+    /** Creates the bucket on first start, and lets browsers upload to it directly (CORS). Never blocks startup. */
+    private void ensureBucket() {
+        try {
+            s3.headBucket(b -> b.bucket(bucket));
+            return;
+        } catch (NoSuchBucketException e) {
+            // create it below
+        } catch (S3Exception e) {
+            if (e.statusCode() != 404) {
+                log.warn("Could not check bucket '{}': {}", bucket, e.getMessage());
+                return;
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not reach file storage for bucket '{}': {}", bucket, e.getMessage());
+            return;
+        }
+        try {
+            s3.createBucket(b -> b.bucket(bucket));
+            log.info("Created bucket '{}'", bucket);
+        } catch (RuntimeException e) {
+            log.warn("Could not create bucket '{}': {}", bucket, e.getMessage());
+            return;
+        }
+        try {
+            s3.putBucketCors(b -> b.bucket(bucket).corsConfiguration(c -> c.corsRules(CORSRule.builder()
+                    .allowedOrigins("*").allowedMethods("PUT", "GET").allowedHeaders("*").maxAgeSeconds(3600).build())));
+        } catch (RuntimeException e) {
+            log.warn("Could not set CORS on bucket '{}' (browser uploads may fail until it is set): {}", bucket, e.getMessage());
+        }
     }
 
     @Override
