@@ -73,18 +73,58 @@ public class StudentPortalController {
                 .map(e -> e.getCourse().getId()).toList();
     }
 
+    /** Dashboard: the key information at a glance. */
     @GetMapping
     public String home(Authentication auth, Model model) {
         AppUser me = me(auth);
-        List<Enrollment> mine = enrollments.findByStudentIdOrderByEnrolledAtDesc(me.getId()).stream()
-                .filter(e -> e.getCourse().isPublished()).toList();
-        List<Long> ids = mine.stream().map(e -> e.getCourse().getId()).toList();
-        model.addAttribute("enrollments", mine);
-        model.addAttribute("summary", analytics.summarize(me));
-        model.addAttribute("todo", lms.assignmentsFor(me, ids).stream().filter(a -> a.grade() == null && a.submission() == null).toList());
+        List<Long> ids = enrollments.findByStudentIdOrderByEnrolledAtDesc(me.getId()).stream()
+                .filter(e -> e.getCourse().isPublished()).map(e -> e.getCourse().getId()).toList();
+        List<LmsService.AssignmentRow> all = lms.assignmentsFor(me, ids);
+        List<LmsService.AssignmentRow> todo = all.stream().filter(a -> a.grade() == null && a.submission() == null).toList();
+        List<Grade> myGrades = grades.findByStudentIdOrderByGradedOnDesc(me.getId());
+        StudentSummary summary = analytics.summarize(me);
+
+        List<Charts.Figure> figs = new java.util.ArrayList<>();
+        String C = "Courses", A = "Assignments", G = "Grades";
+        figs.add(Charts.Figure.of(C, "My courses", String.valueOf(ids.size()), "blue", "/student/courses"));
+        long missing = todo.stream().filter(a -> a.item().isPastDue()).count();
+        figs.add(Charts.Figure.of(A, "To do", String.valueOf(todo.size() - missing), todo.size() - missing > 0 ? "yellow" : "green", "/student/assignments"));
+        figs.add(Charts.Figure.of(A, "Missing (past the due date)", String.valueOf(missing), missing > 0 ? "red" : "green", "/student/assignments"));
+        figs.add(Charts.Figure.of(A, "Handed in, waiting for a grade", String.valueOf(all.stream().filter(a -> a.grade() == null && a.submission() != null).count()), "blue", "/student/assignments"));
+        figs.add(Charts.Figure.of(A, "Graded", String.valueOf(all.stream().filter(a -> a.grade() != null).count()), "gray", "/student/assignments"));
+        figs.add(Charts.Figure.of(G, "Average grade", summary.averageLabel(), summary.averageColor(), "/student/grades"));
+        for (GradeBand band : GradeBand.values())
+            figs.add(Charts.Figure.of(G, band.getLabel() + " grades", String.valueOf(myGrades.stream().filter(g -> g.getBand() == band).count()), band.getColor(), "/student/grades"));
+
+        model.addAttribute("figures", figs);
+        model.addAttribute("figureGroups", Charts.groupsOf(figs));
+        model.addAttribute("todo", todo.stream().limit(6).toList());
         model.addAttribute("announcements", announcements.findForCourses(ids).stream().limit(5).toList());
-        model.addAttribute("recentGrades", grades.findByStudentIdOrderByGradedOnDesc(me.getId()).stream().limit(5).toList());
+        model.addAttribute("recentGrades", myGrades.stream().limit(5).toList());
         return "student/home";
+    }
+
+    /** The course outline without assignments: those live on the Assignments page. */
+    private List<LmsService.SectionView> courseContent(Long courseId) {
+        return lms.outline(courseId).stream()
+                .map(s -> new LmsService.SectionView(s.section(), s.items().stream().filter(i -> !i.isAssignment()).toList()))
+                .toList();
+    }
+
+    /** One card per enrolled course, with what the course contains. */
+    public record CourseCard(Enrollment enrollment, List<LmsService.SectionView> outline) {
+        public long count(ContentType t) {
+            return outline.stream().flatMap(s -> s.items().stream()).filter(i -> i.getType() == t).count();
+        }
+    }
+
+    @GetMapping("/courses")
+    public String courses(Authentication auth, Model model) {
+        AppUser me = me(auth);
+        model.addAttribute("cards", enrollments.findByStudentIdOrderByEnrolledAtDesc(me.getId()).stream()
+                .filter(e -> e.getCourse().isPublished())
+                .map(e -> new CourseCard(e, courseContent(e.getCourse().getId()))).toList());
+        return "student/courses";
     }
 
     @GetMapping("/courses/{courseId}")
@@ -92,13 +132,8 @@ public class StudentPortalController {
         AppUser me = me(auth);
         Course c = enrolledCourse(me, courseId);
         model.addAttribute("course", c);
-        model.addAttribute("outline", lms.outline(courseId));
+        model.addAttribute("outline", courseContent(courseId));
         model.addAttribute("looseMaterials", materials.findLooseByCourseId(courseId));
-        java.util.Map<Long, LmsService.AssignmentRow> status = new java.util.HashMap<>();
-        for (LmsService.AssignmentRow r : lms.assignmentsFor(me, List.of(courseId))) status.put(r.item().getId(), r);
-        model.addAttribute("assignmentStatus", status);
-        model.addAttribute("grades", grades.findByStudentIdOrderByGradedOnDesc(me.getId()).stream()
-                .filter(g -> g.getCourse().getId().equals(courseId)).toList());
         model.addAttribute("announcements", announcements.findForCourses(List.of(courseId)).stream()
                 .filter(a -> a.getCourse() != null).toList());
         return "student/course";

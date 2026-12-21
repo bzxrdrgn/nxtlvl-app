@@ -2,10 +2,12 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head(${course.title})}"></head>
 <body><div class="shell">
-<nav th:replace="~{fragments/layout :: studentNav('home')}"></nav>
+<nav th:replace="~{fragments/layout :: studentNav('courses')}"></nav>
 <main class="main">
+    <p class="muted"><a th:href="@{/student/courses}">&larr; My courses</a></p>
     <h1 th:text="${course.title}"></h1>
     <p class="muted" th:text="${course.description}"></p>
+    <p class="muted" style="font-size:14px">Homework for this course is on the <a th:href="@{/student/assignments}">Assignments</a> page.</p>
     <div class="card" th:unless="${announcements.isEmpty()}">
         <h2>Announcements</h2>
         <div th:each="a : ${announcements}" style="margin-bottom:10px">
@@ -22,12 +24,7 @@
         <p class="muted" style="padding:0 16px" th:if="${sv.items().isEmpty()}">Coming soon.</p>
         <div class="item" th:each="it : ${sv.items()}" style="display:block">
             <span class="kind" th:text="${it.type.label}"></span> <strong th:text="${it.title}"></strong>
-            <th:block th:if="${it.assignment}" th:with="a=${assignmentStatus[it.id]}">
-                <span class="badge" th:if="${a != null}" th:classappend="'c-' + ${a.color}" th:text="${a.grade() != null} ? 'Graded · ' + ${a.grade().percent} + '%' : ${a.status}"></span>
-                <span class="muted" th:if="${it.dueDate}"> · due <span th:text="${#temporals.format(it.dueDate, 'd MMM yyyy')}"></span></span>
-                <div style="margin-top:6px"><a class="btn sm" th:href="@{/student/items/{id}(id=${it.id})}">Open assignment</a></div>
-            </th:block>
-            <th:block th:unless="${it.assignment}">
+            <th:block>
                 <div class="video" th:if="${it.embedUrl}"><iframe th:src="${it.embedUrl}" th:title="${it.title}" loading="lazy" allowfullscreen
                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
                 <div class="pre" th:if="${it.body}" th:text="${it.body}" style="margin-top:4px"></div>
@@ -46,15 +43,4 @@
         </div>
     </div>
 
-    <div class="card">
-        <h2>My grades in this course</h2>
-        <p class="muted" th:if="${grades.isEmpty()}">No grades yet.</p>
-        <table th:unless="${grades.isEmpty()}">
-            <tr><th>Assessment</th><th class="num">Score</th><th>Grade</th><th>Feedback</th></tr>
-            <tr th:each="g : ${grades}"><td th:text="${g.assessment}"></td>
-                <td class="num" th:text="${g.score} + ' / ' + ${g.maxScore}"></td>
-                <td><span class="badge" th:classappend="'c-' + ${g.color}" th:text="${g.letter} + ' · ' + ${g.percent} + '%'"></span></td>
-                <td th:text="${g.feedback}"></td></tr>
-        </table>
-    </div>
 </main></div></body></html>

@@ -34,7 +34,8 @@
 
 <nav th:fragment="studentNav(active)" class="side">
     <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Learning portal</small></div>
-    <a th:href="@{/student}" th:classappend="${active == 'home'} ? 'on'">My courses</a>
+    <a th:href="@{/student}" th:classappend="${active == 'home'} ? 'on'">Dashboard</a>
+    <a th:href="@{/student/courses}" th:classappend="${active == 'courses'} ? 'on'">My courses</a>
     <a th:href="@{/student/assignments}" th:classappend="${active == 'assignments'} ? 'on'">Assignments</a>
     <a th:href="@{/student/grades}" th:classappend="${active == 'grades'} ? 'on'">My grades</a>
     <a th:href="@{/student/profile}" th:classappend="${active == 'profile'} ? 'on'">Profile</a>
