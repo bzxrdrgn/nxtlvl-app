@@ -59,7 +59,7 @@ class PlatformTests {
     @Test
     @WithUserDetails("admin@lms.local")
     void adminPagesRender() throws Exception {
-        for (String url : List.of("/admin", "/admin/students", "/admin/courses",
+        for (String url : List.of("/admin", "/admin/lms", "/admin/students", "/admin/courses",
                 "/admin/grades", "/admin/payments", "/admin/announcements", "/admin/account",
                 "/admin/students/new", "/admin/courses/new", "/admin/grades/new", "/admin/payments/new",
                 "/admin/leads", "/admin/leads/new", "/admin/expenses", "/admin/expenses/new", "/admin/submissions",
@@ -77,7 +77,12 @@ class PlatformTests {
         }
         mvc.perform(get("/admin/performance")).andExpect(redirectedUrl("/admin/analytics/performance"));
         mvc.perform(get("/admin")).andExpect(content().string(containsString("Students who need attention")))
-                .andExpect(content().string(containsString("Due to teachers"))).andExpect(content().string(containsString("data-group=\"Finance\"")));
+                .andExpect(content().string(containsString("Due to teachers"))).andExpect(content().string(containsString("data-tab=\"finance\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Hand-ins to grade"))));
+        // The LMS has its own dashboard.
+        mvc.perform(get("/admin/lms")).andExpect(content().string(containsString("data-tab=\"grade\"")))
+                .andExpect(content().string(containsString("Java Fundamentals")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Due to teachers"))));
         mvc.perform(get("/admin/students/export.csv")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("alice@student.local")));
     }
