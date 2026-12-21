@@ -1,46 +1,58 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<head th:replace="~{fragments/layout :: head('CRM dashboard')}"></head>
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('dash')}"></nav>
-<main class="main">
-    <h1>Dashboard</h1>
+<main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
+    <h1>CRM dashboard</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
-    <div th:replace="~{fragments/layout :: figures(${d.figures}, ${d.groups()})}"></div>
-    <div class="row">
-        <div class="card">
-            <h2>Revenue, last 6 months</h2>
-            <div th:replace="~{fragments/layout :: columns(${d.revenueTrend})}"></div>
+    <div th:replace="~{fragments/layout :: ribbon(${tabs})}"></div>
+
+    <section class="card panel" role="tabpanel" data-panel="students">
+        <div class="cols2">
+            <div th:replace="~{fragments/layout :: figrows(${d.in('Students')})}"></div>
+            <div><h2>Students by status</h2><div th:replace="~{fragments/layout :: stack(${d.studentStatus})}"></div></div>
         </div>
-        <div class="card">
-            <h2>Student payments</h2>
-            <div th:replace="~{fragments/layout :: stack(${d.paymentStatus})}"></div>
-            <h2 style="margin-top:18px">Grades</h2>
-            <div th:replace="~{fragments/layout :: stack(${d.gradeBands})}"></div>
-        </div>
-    </div>
-    <div class="row">
-        <div class="card">
-            <h2>Students by status</h2>
-            <div th:replace="~{fragments/layout :: stack(${d.studentStatus})}"></div>
-        </div>
-        <div class="card">
-            <h2>Sales pipeline</h2>
-            <div th:replace="~{fragments/layout :: stack(${d.leadPipeline})}"></div>
-        </div>
-    </div>
-    <div class="card" id="attention">
-        <h2>Students who need attention</h2>
-        <p class="muted">Average below 60% or an overdue payment.</p>
-        <p th:if="${d.atRisk.isEmpty()}">Everyone is on track.</p>
+        <h2 id="attention" style="margin-top:18px">Students who need attention</h2>
+        <p class="muted" th:if="${d.atRisk.isEmpty()}">Everyone is on track.</p>
         <table th:unless="${d.atRisk.isEmpty()}">
             <tr><th>Student</th><th class="num">Average</th><th class="num">Owes</th><th class="num">Overdue</th></tr>
             <tr th:each="r : ${d.atRisk}">
                 <td><a th:href="@{/admin/students/{id}(id=${r.student().id})}" th:text="${r.student().fullName}"></a></td>
                 <td class="num"><span class="badge" th:classappend="'c-' + ${r.averageColor()}" th:text="${r.averageLabel()}"></span></td>
-                <td class="num" th:text="${T(com.lmscrm.service.Charts.Money).format(r.outstanding())}"></td>
+                <td class="num" th:text="${M.format(r.outstanding())}"></td>
                 <td class="num"><span class="badge" th:classappend="${r.overduePayments() > 0} ? 'c-red'" th:text="${r.overduePayments()}"></span></td>
             </tr>
         </table>
-    </div>
+        <p><a class="muted" th:href="@{/admin/students}">Open Students &rarr;</a></p>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="leads" hidden>
+        <div class="cols2">
+            <div th:replace="~{fragments/layout :: figrows(${d.in('Sales leads')})}"></div>
+            <div><h2>Sales pipeline</h2><div th:replace="~{fragments/layout :: stack(${d.leadPipeline})}"></div></div>
+        </div>
+        <p><a class="muted" th:href="@{/admin/leads}">Open the leads board &rarr;</a></p>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="payments" hidden>
+        <div class="cols2">
+            <div th:replace="~{fragments/layout :: figrows(${d.in('Payments')})}"></div>
+            <div><h2>Student payments</h2><div th:replace="~{fragments/layout :: stack(${d.paymentStatus})}"></div></div>
+        </div>
+        <p><a class="muted" th:href="@{/admin/payments}">Open Student payments &rarr;</a></p>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="expenses" hidden>
+        <div th:replace="~{fragments/layout :: figrows(${d.in('Expenses')})}"></div>
+        <p><a class="muted" th:href="@{/admin/expenses}">Open Expenses &amp; teacher pay &rarr;</a></p>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="finance" hidden>
+        <div class="cols2">
+            <div th:replace="~{fragments/layout :: figrows(${d.in('Finance')})}"></div>
+            <div><h2>Revenue, last 6 months</h2><div th:replace="~{fragments/layout :: columns(${d.revenueTrend})}"></div></div>
+        </div>
+        <p><a class="muted" th:href="@{/admin/analytics/finance}">Open Finance analytics &rarr;</a></p>
+    </section>
 </main></div></body></html>

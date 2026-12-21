@@ -125,3 +125,5 @@ h1 .btn{font-size:15px;font-weight:500;vertical-align:middle}h1 .btn.sm{font-siz
 .ribbon .rv{font-size:18px;font-weight:700}
 .panel .line{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee}
 .panel .line:last-of-type{margin-bottom:10px}
+.panel .cols2{display:grid;grid-template-columns:3fr 2fr;gap:28px;align-items:start}
+@media(max-width:900px){.panel .cols2{grid-template-columns:1fr}}

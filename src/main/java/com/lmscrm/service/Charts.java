@@ -46,6 +46,9 @@ public final class Charts {
         public Figure withNote(String n) { return new Figure(group, label, value, color, link, n); }
     }
 
+    /** A ribbon tab: the section it opens, its name and a headline value. */
+    public record Tab(String key, String label, String value, String color) {}
+
     /** The distinct groups of a list of figures, in order of first appearance. */
     public static List<String> groupsOf(List<Figure> figures) {
         return figures.stream().map(Figure::group).distinct().toList();

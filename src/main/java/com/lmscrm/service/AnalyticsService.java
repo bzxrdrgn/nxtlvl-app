@@ -68,6 +68,7 @@ public class AnalyticsService {
                             Breakdown studentStatus, Breakdown leadPipeline, Breakdown paymentStatus, Breakdown gradeBands,
                             Columns revenueTrend, List<StudentSummary> atRisk, List<Figure> figures) {
         public List<String> groups() { return Charts.groupsOf(figures); }
+        public List<Figure> in(String group) { return figures.stream().filter(x -> x.group().equals(group)).toList(); }
         public String averageGradeLabel() { return averageGrade == null ? "–" : String.format("%.1f%%", averageGrade); }
         public String averageGradeColor() { return GradeBand.colorOf(averageGrade); }
     }
@@ -106,7 +107,9 @@ public class AnalyticsService {
 
         long toGrade = submissions.countByGradeIsNull();
         List<Figure> figs = new ArrayList<>();
-        String S = "Students", L = "Sales", F = "Finance", E = "Learning";
+        // Groups match the ribbon tabs of the CRM and LMS dashboards.
+        String S = "Students", L = "Sales leads", P = "Payments", X = "Expenses", F = "Finance";
+        String C = "Courses", T = "To grade", G = "Grades";
         figs.add(Figure.of(S, "All students", String.valueOf(studentList.size()), "gray", "/admin/students"));
         for (StudentStatus st : StudentStatus.values())
             figs.add(Figure.of(S, st.getLabel() + " students", String.valueOf(studentList.stream().filter(u -> u.getStatus() == st).count()),
@@ -115,20 +118,25 @@ public class AnalyticsService {
                 .withNote("Average below 60% or an overdue payment"));
         for (LeadStage st : LeadStage.values())
             figs.add(Figure.of(L, st.getLabel(), String.valueOf(allLeads.stream().filter(l -> l.getStage() == st).count()), st.getColor(), "/admin/leads"));
-        figs.add(Figure.of(F, "Revenue this month", Money.format(f.revenue()), "green", "/admin/analytics/finance"));
-        figs.add(Figure.of(F, "Expenses paid this month", Money.format(f.expensesPaid()), "red", "/admin/expenses?show=paid"));
-        figs.add(Figure.of(F, "Profit this month", Money.format(f.profit()), f.profitColor(), "/admin/analytics/finance"));
-        figs.add(Figure.of(F, "Students owe", Money.format(f.studentsOwe()), f.studentsOwe().signum() > 0 ? "red" : "green", "/admin/payments"));
-        figs.add(Figure.of(F, "Overdue student payments", Money.format(f.studentsOverdue()), f.studentsOverdue().signum() > 0 ? "red" : "green", "/admin/payments?status=OVERDUE"));
-        figs.add(Figure.of(F, "Partial payments still open", Money.format(sum(allPayments.stream()
+        figs.add(Figure.of(P, "Students owe", Money.format(f.studentsOwe()), f.studentsOwe().signum() > 0 ? "red" : "green", "/admin/payments"));
+        figs.add(Figure.of(P, "Overdue student payments", Money.format(f.studentsOverdue()), f.studentsOverdue().signum() > 0 ? "red" : "green", "/admin/payments?status=OVERDUE"));
+        figs.add(Figure.of(P, "Partial payments still open", Money.format(sum(allPayments.stream()
                 .filter(p -> p.getStatus() == PaymentStatus.PARTIAL).map(Payment::getBalanceDue))), "yellow", "/admin/payments?status=PARTIAL"));
-        figs.add(Figure.of(F, "Due to teachers", Money.format(f.teachersDue()), f.teachersDue().signum() > 0 ? "red" : "green", "/admin/expenses?category=TEACHER&show=due"));
-        figs.add(Figure.of(F, "Refunds due to students", Money.format(f.refundsDue()), "purple", "/admin/payments?status=REFUND_DUE"));
-        figs.add(Figure.of(E, "Courses", String.valueOf(courses.count()), "gray", "/admin/courses"));
-        figs.add(Figure.of(E, "Hand-ins to grade", String.valueOf(toGrade), toGrade > 0 ? "blue" : "green", "/admin/submissions"));
-        figs.add(Figure.of(E, "Average grade", avg == null ? "–" : String.format("%.1f%%", avg), GradeBand.colorOf(avg), "/admin/analytics/performance"));
+        figs.add(Figure.of(P, "Refunds due to students", Money.format(f.refundsDue()), "purple", "/admin/payments?status=REFUND_DUE"));
+        figs.add(Figure.of(X, "Expenses paid this month", Money.format(f.expensesPaid()), "red", "/admin/expenses?show=paid"));
+        figs.add(Figure.of(X, "Due to teachers", Money.format(f.teachersDue()), f.teachersDue().signum() > 0 ? "red" : "green", "/admin/expenses?category=TEACHER&show=due"));
+        figs.add(Figure.of(F, "Revenue this month", Money.format(f.revenue()), "green", "/admin/analytics/finance"));
+        figs.add(Figure.of(F, "Expenses paid this month", Money.format(f.expensesPaid()), "red", "/admin/analytics/finance"));
+        figs.add(Figure.of(F, "Profit this month", Money.format(f.profit()), f.profitColor(), "/admin/analytics/finance"));
+        List<Course> courseList = courses.findAll();
+        figs.add(Figure.of(C, "Courses", String.valueOf(courseList.size()), "gray", "/admin/courses"));
+        figs.add(Figure.of(C, "Published", String.valueOf(courseList.stream().filter(Course::isPublished).count()), "green", "/admin/courses"));
+        figs.add(Figure.of(C, "Drafts (hidden from students)", String.valueOf(courseList.stream().filter(c -> !c.isPublished()).count()), "yellow", "/admin/courses"));
+        figs.add(Figure.of(C, "Enrollments", String.valueOf(enrollments.count()), "blue", "/admin/courses"));
+        figs.add(Figure.of(T, "Hand-ins to grade", String.valueOf(toGrade), toGrade > 0 ? "blue" : "green", "/admin/submissions"));
+        figs.add(Figure.of(G, "Average grade", avg == null ? "–" : String.format("%.1f%%", avg), GradeBand.colorOf(avg), "/admin/analytics/performance"));
         for (GradeBand b : GradeBand.values())
-            figs.add(Figure.of(E, b.getLabel() + " grades", String.valueOf(allGrades.stream().filter(g -> g.getBand() == b).count()), b.getColor(), "/admin/analytics/performance?by=all"));
+            figs.add(Figure.of(G, b.getLabel() + " grades", String.valueOf(allGrades.stream().filter(g -> g.getBand() == b).count()), b.getColor(), "/admin/analytics/performance?by=all"));
 
         return new Dashboard(studentList.size(),
                 studentList.stream().filter(u -> u.getStatus() == StudentStatus.ACTIVE).count(),
