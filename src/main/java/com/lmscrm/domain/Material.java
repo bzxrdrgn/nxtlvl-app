@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** A learning material file attached to a course. The bytes live in the storage folder, not the database. */
 @Entity
-public class Material {
+public class Material implements StoredFile {
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,11 +32,11 @@ public class Material {
     public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
-    public String getOriginalFileName() { return originalFileName; }
+    @Override public String getOriginalFileName() { return originalFileName; }
     public void setOriginalFileName(String originalFileName) { this.originalFileName = originalFileName; }
-    public String getStoredFileName() { return storedFileName; }
+    @Override public String getStoredFileName() { return storedFileName; }
     public void setStoredFileName(String storedFileName) { this.storedFileName = storedFileName; }
-    public String getContentType() { return contentType; }
+    @Override public String getContentType() { return contentType; }
     public void setContentType(String contentType) { this.contentType = contentType; }
     public long getSizeBytes() { return sizeBytes; }
     public void setSizeBytes(long sizeBytes) { this.sizeBytes = sizeBytes; }

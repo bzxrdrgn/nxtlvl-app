@@ -29,13 +29,20 @@ public class DataSeeder implements ApplicationRunner {
     private final GradeRepository grades;
     private final PaymentRepository payments;
     private final AnnouncementRepository announcements;
+    private final LmsService lms;
+    private final LeadRepository leads;
+    private final ExpenseRepository expenses;
     private final PasswordEncoder encoder;
     private final TransactionTemplate tx;
 
     public DataSeeder(SeedProperties props, AppUserRepository users, CourseRepository courses,
                       EnrollmentRepository enrollments, GradeRepository grades, PaymentRepository payments,
                       AnnouncementRepository announcements, PasswordEncoder encoder,
-                      PlatformTransactionManager txManager) {
+                      PlatformTransactionManager txManager, LmsService lms, LeadRepository leads,
+                      ExpenseRepository expenses) {
+        this.lms = lms;
+        this.leads = leads;
+        this.expenses = expenses;
         this.tx = new TransactionTemplate(txManager);
         this.props = props;
         this.users = users;
@@ -73,6 +80,7 @@ public class DataSeeder implements ApplicationRunner {
     }
 
     private void seedDemo() {
+        LocalDate today = LocalDate.now();
         Course java = course("Java Fundamentals", "Variables, control flow, OOP and collections.", "299");
         Course spring = course("Spring Boot in Practice", "Build REST APIs and web apps with Spring Boot.", "449");
         Course sql = course("SQL for Analysts", "Queries, joins, aggregation and reporting.", "199");
@@ -80,26 +88,76 @@ public class DataSeeder implements ApplicationRunner {
         AppUser alice = student("Alice Johnson", "alice@student.local", StudentStatus.ACTIVE);
         AppUser bob = student("Bob Martinez", "bob@student.local", StudentStatus.ACTIVE);
         AppUser chen = student("Chen Wei", "chen@student.local", StudentStatus.PAUSED);
-        student("Dana Smith", "dana@student.local", StudentStatus.LEAD);
+        AppUser eva = student("Eva Novak", "eva@student.local", StudentStatus.FINISHED);
+        AppUser finn = student("Finn O'Brien", "finn@student.local", StudentStatus.CANCELLED);
 
         enroll(alice, java); enroll(alice, spring);
         enroll(bob, java); enroll(bob, sql);
         enroll(chen, sql);
+        enroll(eva, java);
+        enroll(finn, sql);
 
-        grade(alice, java, "Quiz 1", 92); grade(alice, java, "Midterm", 88); grade(alice, spring, "Project 1", 95);
-        grade(bob, java, "Quiz 1", 71); grade(bob, java, "Midterm", 64); grade(bob, sql, "Quiz 1", 80);
-        grade(chen, sql, "Quiz 1", 48); grade(chen, sql, "Midterm", 55);
+        // Java course structure: two sections with videos, a homework file, a reading and assignments.
+        CourseSection basics = lms.addSection(java, "Week 1 · Getting started", "Install the JDK and write your first program.");
+        CourseSection oop = lms.addSection(java, "Week 2 · Objects and classes", null);
+        lms.addItem(basics, ContentType.VIDEO, "Java in 100 seconds", "A quick overview before we start.",
+                "https://www.youtube.com/watch?v=l9AzO1FMgM8", null, null, null);
+        lms.addItem(basics, ContentType.TEXT, "Setting up your computer",
+                "1. Install JDK 21.\n2. Install IntelliJ IDEA Community.\n3. Create a new project and run Hello World.",
+                null, null, null, null);
+        ContentItem hw1 = lms.addItem(basics, ContentType.ASSIGNMENT, "Homework 1 · Hello, Java",
+                "Write a program that asks for your name and greets you. Paste your code or attach the .java file.",
+                null, null, today.minusDays(20), 100.0);
+        lms.addItem(oop, ContentType.VIDEO, "Classes and objects", null, "https://youtu.be/IUqKuGNasdM", null, null, null);
+        ContentItem hw2 = lms.addItem(oop, ContentType.ASSIGNMENT, "Homework 2 · Bank account class",
+                "Model a bank account with deposit and withdraw methods.", null, null, today.plusDays(7), 50.0);
 
-        LocalDate today = LocalDate.now();
+        CourseSection sqlBasics = lms.addSection(sql, "Module 1 · SELECT basics", null);
+        ContentItem sqlQuiz = lms.addItem(sqlBasics, ContentType.ASSIGNMENT, "Quiz · Filtering rows",
+                "Answer the five questions in the reading.", null, null, today.minusDays(5), 10.0);
+
+        lms.submit(alice, hw1, "System.out.println(\"Hello, \" + name);", null);
+        lms.submit(bob, hw1, "My answer is attached in class.", null);
+        lms.submit(alice, hw2, "class Account { double balance; }", null);
+        lms.grade(hw1, alice, 94, "Clean and simple.");
+        lms.grade(hw1, bob, 68, "Works, but read the input with Scanner.");
+        lms.grade(hw1, eva, 85, null);
+        lms.submit(chen, sqlQuiz, "1 B, 2 A, 3 D, 4 C, 5 A", null);
+
+        grade(alice, java, basics, "Quiz 1", 92, today.minusMonths(3)); grade(alice, java, oop, "Midterm", 88, today.minusMonths(1));
+        grade(alice, spring, null, "Project 1", 95, today.minusDays(10));
+        grade(bob, java, basics, "Quiz 1", 71, today.minusMonths(3)); grade(bob, java, oop, "Midterm", 64, today.minusMonths(1));
+        grade(bob, sql, sqlBasics, "Quiz 1", 80, today.minusMonths(2));
+        grade(chen, sql, sqlBasics, "Quiz 1", 48, today.minusMonths(2)); grade(chen, sql, null, "Midterm", 55, today.minusDays(3));
+        grade(eva, java, basics, "Quiz 1", 78, today.minusMonths(4)); grade(eva, java, oop, "Midterm", 83, today.minusMonths(1));
+
         pay(alice, java, "299", PaymentStatus.PAID, today.minusMonths(3), today.minusMonths(3));
         pay(alice, spring, "449", PaymentStatus.PAID, today.minusMonths(1), today.minusMonths(1).plusDays(2));
         pay(bob, java, "299", PaymentStatus.PAID, today.minusMonths(2), today.minusMonths(2));
         pay(bob, sql, "199", PaymentStatus.PENDING, today.plusDays(10), null);
         pay(chen, sql, "199", PaymentStatus.PENDING, today.minusDays(12), null);
+        pay(eva, java, "299", PaymentStatus.PAID, today.minusMonths(5), today.minusMonths(5));
+        Payment partial = pay(eva, spring, "449", PaymentStatus.PARTIAL, today.plusDays(20), today.minusDays(2));
+        partial.setAmountPaid(new BigDecimal("200"));
+        Payment refund = pay(finn, sql, "199", PaymentStatus.REFUND_DUE, today.minusMonths(1), today.minusMonths(1));
+        refund.setNote("Cancelled after the first week; refund agreed.");
+
+        expense(ExpenseCategory.TEACHER, "Maria Lopez", "Java Fundamentals, last month", java, "600", today.minusMonths(1), today.minusMonths(1));
+        expense(ExpenseCategory.TEACHER, "Maria Lopez", "Java Fundamentals, this month", java, "600", today.plusDays(5), null);
+        expense(ExpenseCategory.TEACHER, "Tom Becker", "SQL for Analysts", sql, "350", today.minusDays(3), null);
+        expense(ExpenseCategory.RENT, "Office", "Monthly rent", null, "400", today.minusMonths(2), today.minusMonths(2));
+        expense(ExpenseCategory.RENT, "Office", "Monthly rent", null, "400", today.minusMonths(1), today.minusMonths(1));
+        expense(ExpenseCategory.MARKETING, "Instagram ads", "Autumn campaign", null, "150", today.minusDays(9), today.minusDays(9));
+
+        lead("Grace Kim", "grace@example.com", "Instagram", java, LeadStage.TO_CONTACT, "Asked about evening classes.");
+        lead("Hassan Ali", "hassan@example.com", "Referral from Alice", spring, LeadStage.REACHED, "Call back on Friday.");
+        lead("Ivy Chen", "ivy@example.com", "Website", sql, LeadStage.SIGNED, "Signed for the spring intake.");
+        lead("Jack Moore", null, "Walk-in", java, LeadStage.DISMISSED, "Too expensive for now.");
+        lead("Kira Petrova", "kira@example.com", "Instagram", sql, LeadStage.TO_CONTACT, null);
 
         Announcement a = new Announcement();
         a.setTitle("Welcome to NXTLVL APP");
-        a.setBody("Your course materials, grades and payments are all in one place now.");
+        a.setBody("Your course materials, videos, assignments and grades are all in one place now.");
         announcements.save(a);
     }
 
@@ -122,17 +180,31 @@ public class DataSeeder implements ApplicationRunner {
 
     private void enroll(AppUser s, Course c) { enrollments.save(new Enrollment(s, c)); }
 
-    private void grade(AppUser s, Course c, String what, double score) {
+    private void grade(AppUser s, Course c, CourseSection section, String what, double score, LocalDate on) {
         Grade g = new Grade();
-        g.setStudent(s); g.setCourse(c); g.setAssessment(what); g.setScore(score); g.setMaxScore(100);
+        g.setStudent(s); g.setCourse(c); g.setSection(section); g.setAssessment(what); g.setScore(score); g.setMaxScore(100);
+        g.setGradedOn(on);
         grades.save(g);
     }
 
-    private void pay(AppUser s, Course c, String amount, PaymentStatus status, LocalDate due, LocalDate paidOn) {
+    private Payment pay(AppUser s, Course c, String amount, PaymentStatus status, LocalDate due, LocalDate paidOn) {
         Payment p = new Payment();
         p.setStudent(s); p.setCourse(c); p.setAmount(new BigDecimal(amount));
         p.setStatus(status); p.setDueDate(due); p.setPaidOn(paidOn);
         p.setMethod(paidOn == null ? null : "Card");
-        payments.save(p);
+        return payments.save(p);
+    }
+
+    private void expense(ExpenseCategory cat, String payee, String desc, Course c, String amount, LocalDate due, LocalDate paidOn) {
+        Expense e = new Expense();
+        e.setCategory(cat); e.setPayee(payee); e.setDescription(desc); e.setCourse(c);
+        e.setAmount(new BigDecimal(amount)); e.setDueDate(due); e.setPaidOn(paidOn);
+        expenses.save(e);
+    }
+
+    private void lead(String name, String email, String source, Course c, LeadStage stage, String notes) {
+        Lead l = new Lead();
+        l.setFullName(name); l.setEmail(email); l.setSource(source); l.setCourse(c); l.setStage(stage); l.setNotes(notes);
+        leads.save(l);
     }
 }

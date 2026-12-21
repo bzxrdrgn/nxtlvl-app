@@ -6,47 +6,40 @@
 <main class="main">
     <h1>Dashboard</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
-    <div class="stats">
-        <div class="stat"><div class="n" th:text="${d.students}">0</div><div class="l">Students</div></div>
-        <div class="stat"><div class="n" th:text="${d.activeStudents}">0</div><div class="l">Active</div></div>
-        <div class="stat"><div class="n" th:text="${d.leads}">0</div><div class="l">Leads</div></div>
-        <div class="stat"><div class="n" th:text="${d.courses}">0</div><div class="l">Courses</div></div>
-        <div class="stat"><div class="n" th:text="${#numbers.formatDecimal(d.revenue, 1, 'COMMA', 2, 'POINT')}">0</div><div class="l">Revenue collected</div></div>
-        <div class="stat"><div class="n" th:text="${#numbers.formatDecimal(d.outstanding, 1, 'COMMA', 2, 'POINT')}">0</div><div class="l">Outstanding</div></div>
-        <div class="stat"><div class="n" th:text="${d.overduePayments}">0</div><div class="l">Overdue payments</div></div>
-        <div class="stat"><div class="n" th:text="${d.averageGradeLabel()}">–</div><div class="l">Average grade</div></div>
-    </div>
+    <div th:replace="~{fragments/layout :: figures(${d.figures}, ${d.groups()})}"></div>
     <div class="row">
         <div class="card">
             <h2>Revenue, last 6 months</h2>
-            <div class="bar">
-                <div th:each="m : ${d.monthlyRevenue}">
-                    <small th:text="${#numbers.formatDecimal(m.value, 1, 'COMMA', 0, 'POINT')}"></small>
-                    <span th:style="'height:' + ${m.value.multiply(100).divide(d.maxMonthly(), 0, T(java.math.RoundingMode).HALF_UP)} + '%'"></span>
-                    <small th:text="${m.key}"></small>
-                </div>
-            </div>
+            <div th:replace="~{fragments/layout :: columns(${d.revenueTrend})}"></div>
         </div>
         <div class="card">
-            <h2>Average grade by course</h2>
-            <p class="muted" th:if="${d.averageByCourse.isEmpty()}">No grades yet.</p>
-            <div th:each="c : ${d.averageByCourse}" style="margin-bottom:10px">
-                <div><span th:text="${c.key}"></span> <span class="right" th:text="${c.value} + '%'"></span></div>
-                <div class="meter"><span th:style="'width:' + ${c.value} + '%'"></span></div>
-            </div>
+            <h2>Student payments</h2>
+            <div th:replace="~{fragments/layout :: stack(${d.paymentStatus})}"></div>
+            <h2 style="margin-top:18px">Grades</h2>
+            <div th:replace="~{fragments/layout :: stack(${d.gradeBands})}"></div>
         </div>
     </div>
-    <div class="card">
+    <div class="row">
+        <div class="card">
+            <h2>Students by status</h2>
+            <div th:replace="~{fragments/layout :: stack(${d.studentStatus})}"></div>
+        </div>
+        <div class="card">
+            <h2>Sales pipeline</h2>
+            <div th:replace="~{fragments/layout :: stack(${d.leadPipeline})}"></div>
+        </div>
+    </div>
+    <div class="card" id="attention">
         <h2>Students who need attention</h2>
         <p class="muted">Average below 60% or an overdue payment.</p>
         <p th:if="${d.atRisk.isEmpty()}">Everyone is on track.</p>
         <table th:unless="${d.atRisk.isEmpty()}">
-            <tr><th>Student</th><th class="num">Average</th><th class="num">Outstanding</th><th class="num">Overdue</th></tr>
+            <tr><th>Student</th><th class="num">Average</th><th class="num">Owes</th><th class="num">Overdue</th></tr>
             <tr th:each="r : ${d.atRisk}">
                 <td><a th:href="@{/admin/students/{id}(id=${r.student().id})}" th:text="${r.student().fullName}"></a></td>
-                <td class="num" th:text="${r.averageLabel()}"></td>
-                <td class="num" th:text="${r.outstanding()}"></td>
-                <td class="num" th:text="${r.overduePayments()}"></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${r.averageColor()}" th:text="${r.averageLabel()}"></span></td>
+                <td class="num" th:text="${T(com.lmscrm.service.Charts.Money).format(r.outstanding())}"></td>
+                <td class="num"><span class="badge" th:classappend="${r.overduePayments() > 0} ? 'c-red'" th:text="${r.overduePayments()}"></span></td>
             </tr>
         </table>
     </div>

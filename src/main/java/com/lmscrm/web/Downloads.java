@@ -1,6 +1,6 @@
 package com.lmscrm.web;
 
-import com.lmscrm.domain.Material;
+import com.lmscrm.domain.StoredFile;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 public final class Downloads {
     private Downloads() {}
 
-    public static ResponseEntity<Resource> of(Material m, Resource file) {
+    public static ResponseEntity<Resource> of(StoredFile m, Resource file) {
         MediaType type;
         try {
             type = m.getContentType() == null ? MediaType.APPLICATION_OCTET_STREAM : MediaType.parseMediaType(m.getContentType());

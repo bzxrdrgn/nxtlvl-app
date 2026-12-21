@@ -19,6 +19,14 @@ public class Grade {
     @ManyToOne(optional = false)
     private Course course;
 
+    /** Optional: the section (module) the assessment belongs to. */
+    @ManyToOne
+    private CourseSection section;
+
+    /** Set when the grade comes from an assignment students handed in online. */
+    @ManyToOne
+    private ContentItem item;
+
     /** e.g. "Quiz 1", "Midterm", "Final project". */
     @NotBlank
     private String assessment;
@@ -40,6 +48,10 @@ public class Grade {
     public void setStudent(AppUser student) { this.student = student; }
     public Course getCourse() { return course; }
     public void setCourse(Course course) { this.course = course; }
+    public CourseSection getSection() { return section; }
+    public void setSection(CourseSection section) { this.section = section; }
+    public ContentItem getItem() { return item; }
+    public void setItem(ContentItem item) { this.item = item; }
     public String getAssessment() { return assessment; }
     public void setAssessment(String assessment) { this.assessment = assessment; }
     public double getScore() { return score; }
@@ -52,6 +64,10 @@ public class Grade {
     public void setFeedback(String feedback) { this.feedback = feedback; }
 
     public double getPercent() { return maxScore <= 0 ? 0 : Math.round(score / maxScore * 1000) / 10.0; }
+
+    public GradeBand getBand() { return GradeBand.of(getPercent()); }
+
+    public String getColor() { return getBand().getColor(); }
 
     public String getLetter() {
         double p = getPercent();

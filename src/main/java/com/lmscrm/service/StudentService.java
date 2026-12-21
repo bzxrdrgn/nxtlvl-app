@@ -16,9 +16,14 @@ public class StudentService {
     private final PaymentRepository payments;
     private final ContactNoteRepository notes;
     private final PasswordEncoder encoder;
+    private final LmsService lms;
+    private final LeadRepository leads;
 
     public StudentService(AppUserRepository users, EnrollmentRepository enrollments, GradeRepository grades,
-                          PaymentRepository payments, ContactNoteRepository notes, PasswordEncoder encoder) {
+                          PaymentRepository payments, ContactNoteRepository notes, PasswordEncoder encoder,
+                          LmsService lms, LeadRepository leads) {
+        this.lms = lms;
+        this.leads = leads;
         this.users = users;
         this.enrollments = enrollments;
         this.grades = grades;
@@ -62,6 +67,10 @@ public class StudentService {
     @Transactional
     public void delete(Long id) {
         AppUser s = get(id);
+        lms.deleteSubmissionsOf(id);
+        for (var l : leads.findAll()) {
+            if (l.getStudent() != null && l.getStudent().getId().equals(id)) l.setStudent(null);
+        }
         grades.deleteByStudentId(id);
         payments.deleteByStudentId(id);
         enrollments.deleteByStudentId(id);

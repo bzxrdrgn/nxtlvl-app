@@ -11,13 +11,19 @@
 <body>
 
 <nav th:fragment="adminNav(active)" class="side">
-    <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Business console</small></div>
+    <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Admin</small></div>
     <a th:href="@{/admin}" th:classappend="${active == 'dash'} ? 'on'">Dashboard</a>
+    <div class="group">CRM</div>
     <a th:href="@{/admin/students}" th:classappend="${active == 'students'} ? 'on'">Students</a>
-    <a th:href="@{/admin/performance}" th:classappend="${active == 'perf'} ? 'on'">Performance</a>
-    <a th:href="@{/admin/courses}" th:classappend="${active == 'courses'} ? 'on'">Courses &amp; materials</a>
-    <a th:href="@{/admin/grades}" th:classappend="${active == 'grades'} ? 'on'">Grades</a>
-    <a th:href="@{/admin/payments}" th:classappend="${active == 'payments'} ? 'on'">Payments</a>
+    <a th:href="@{/admin/leads}" th:classappend="${active == 'leads'} ? 'on'">Sales leads</a>
+    <a th:href="@{/admin/payments}" th:classappend="${active == 'payments'} ? 'on'">Student payments</a>
+    <a th:href="@{/admin/expenses}" th:classappend="${active == 'expenses'} ? 'on'">Expenses &amp; teacher pay</a>
+    <a th:href="@{/admin/analytics/finance}" th:classappend="${active == 'finance'} ? 'on'">Finance analytics</a>
+    <div class="group">LMS</div>
+    <a th:href="@{/admin/courses}" th:classappend="${active == 'courses'} ? 'on'">Courses</a>
+    <a th:href="@{/admin/submissions}" th:classappend="${active == 'submissions'} ? 'on'">To grade</a>
+    <a th:href="@{/admin/grades}" th:classappend="${active == 'grades'} ? 'on'">Gradebook</a>
+    <a th:href="@{/admin/analytics/performance}" th:classappend="${active == 'perf'} ? 'on'">Performance analytics</a>
     <a th:href="@{/admin/announcements}" th:classappend="${active == 'ann'} ? 'on'">Announcements</a>
     <div class="who">
         <div th:text="${me?.fullName}">Admin</div>
@@ -27,10 +33,10 @@
 </nav>
 
 <nav th:fragment="studentNav(active)" class="side">
-    <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Student portal</small></div>
+    <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Learning portal</small></div>
     <a th:href="@{/student}" th:classappend="${active == 'home'} ? 'on'">My courses</a>
+    <a th:href="@{/student/assignments}" th:classappend="${active == 'assignments'} ? 'on'">Assignments</a>
     <a th:href="@{/student/grades}" th:classappend="${active == 'grades'} ? 'on'">My grades</a>
-    <a th:href="@{/student/payments}" th:classappend="${active == 'payments'} ? 'on'">My payments</a>
     <a th:href="@{/student/profile}" th:classappend="${active == 'profile'} ? 'on'">Profile</a>
     <div class="who">
         <div th:text="${me?.fullName}">Student</div>
@@ -41,6 +47,70 @@
 <div th:fragment="flash">
     <div class="flash ok" th:if="${success}" th:text="${success}"></div>
     <div class="flash err" th:if="${error}" th:text="${error}"></div>
+</div>
+
+<!-- Week / month / quarter / year switcher with previous and next. base is the page URL. -->
+<div th:fragment="periodbar(base, p, extra)" class="periodbar">
+    <div class="tabs">
+        <a th:each="g : ${granularities}" th:href="@{${base}(by=${g.name().toLowerCase()},date=${p != null ? p.iso : null})} + ${extra}"
+           th:classappend="${p != null and p.granularity() == g} ? 'on'" th:text="${g.label}"></a>
+    </div>
+    <div class="nav" th:if="${p != null}">
+        <a class="btn sec sm" th:href="@{${base}(by=${p.granularity().name().toLowerCase()},date=${p.previous().iso})} + ${extra}">&larr;</a>
+        <strong th:text="${p.label}"></strong>
+        <a class="btn sec sm" th:href="@{${base}(by=${p.granularity().name().toLowerCase()},date=${p.next().iso})} + ${extra}">&rarr;</a>
+        <a class="muted" th:unless="${p.current}" th:href="@{${base}(by=${p.granularity().name().toLowerCase()})} + ${extra}">Back to current</a>
+    </div>
+    <small class="muted" th:if="${p != null}" th:text="${p.rangeLabel}"></small>
+</div>
+
+<!-- Key figures as a list, with group filter chips and a search box (static/js/figures.js). -->
+<div th:fragment="figures(list, groups)" class="card figlist">
+    <div class="chips">
+        <button type="button" class="on" data-group="">All</button>
+        <button type="button" th:each="g : ${groups}" th:attr="data-group=${g}" th:text="${g}"></button>
+        <input type="search" placeholder="Filter…" aria-label="Filter figures">
+    </div>
+    <table class="figs">
+        <tr th:each="f : ${list}" th:attr="data-group=${f.group()}">
+            <td class="figbar"><span th:class="'f-' + ${f.color()}"></span></td>
+            <td><a th:if="${f.link() != null}" th:href="${f.link().startsWith('#')} ? ${f.link()} : @{${f.link()}}" th:text="${f.label()}"></a>
+                <span th:if="${f.link() == null}" th:text="${f.label()}"></span>
+                <div class="muted" style="font-size:13px" th:if="${f.note() != null}" th:text="${f.note()}"></div></td>
+            <td><span class="badge c-gray" th:text="${f.group()}"></span></td>
+            <td class="v" th:classappend="'t-' + ${f.color()}" th:text="${f.value()}"></td>
+        </tr>
+        <tr class="none hidden"><td colspan="4" class="muted">Nothing matches.</td></tr>
+    </table>
+    <script th:src="@{/js/figures.js}" defer></script>
+</div>
+
+<!-- A stacked bar with its legend. -->
+<div th:fragment="stack(b)">
+    <p class="muted" th:if="${b.isEmpty()}">Nothing yet.</p>
+    <th:block th:unless="${b.isEmpty()}">
+        <div class="stack">
+            <span th:each="s : ${b.segments()}" th:if="${s.value() > 0}" th:class="'f-' + ${s.color()}"
+                  th:style="'width:' + ${b.share(s)} + '%'" th:title="${s.label()} + ': ' + ${s.display()}"></span>
+        </div>
+        <div class="legend">
+            <span th:each="s : ${b.segments()}"><span class="dot" th:classappend="'f-' + ${s.color()}"></span><span th:text="${s.label()}"></span><b th:text="${s.display()}"></b></span>
+        </div>
+    </th:block>
+</div>
+
+<!-- Vertical bars over time; each group can have several colored bars and a note (e.g. profit). -->
+<div th:fragment="columns(c)">
+    <div class="cols">
+        <div class="g" th:each="g : ${c.groups()}">
+            <div class="bars">
+                <span th:each="s : ${g.bars()}" th:class="'f-' + ${s.color()}" th:style="'height:' + ${c.height(s)} + '%'"
+                      th:title="${g.label()} + ' · ' + ${s.label()} + ': ' + ${s.display()}"></span>
+            </div>
+            <small class="note" th:if="${g.note() != null}" th:classappend="'t-' + ${g.noteColor()}" th:text="${g.note()}"></small>
+            <small th:text="${g.label()}"></small>
+        </div>
+    </div>
 </div>
 
 </body>

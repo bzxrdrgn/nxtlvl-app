@@ -8,6 +8,8 @@
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="card" th:action="@{/admin/students/save}" th:object="${student}" method="post">
         <input type="hidden" th:field="*{id}">
+        <input type="hidden" name="leadId" th:if="${leadId != null}" th:value="${leadId}">
+        <p class="flash ok" th:if="${leadId != null}">Creating an account for a signed lead. They will be marked as signed<span th:if="${leadCourseId != null}"> and enrolled in the course they chose</span>.</p>
         <div class="grid2">
             <div><label>Full name</label><input th:field="*{fullName}" required>
                 <small class="muted" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></small></div>
@@ -15,7 +17,7 @@
                 <small class="muted" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small></div>
             <div><label>Phone</label><input th:field="*{phone}"></div>
             <div><label>Date of birth</label><input type="date" th:field="*{dateOfBirth}"></div>
-            <div><label>Status</label><select th:field="*{status}"><option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"></option></select></div>
+            <div><label>Status</label><select th:field="*{status}"><option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"></option></select></div>
             <div><label th:text="${student.id == null} ? 'Password' : 'New password (leave blank to keep)'">Password</label>
                 <input type="password" name="password" autocomplete="new-password" th:required="${student.id == null}"></div>
         </div>

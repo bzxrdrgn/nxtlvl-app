@@ -10,7 +10,7 @@
         <div><label>Search</label><input name="q" th:value="${q}" placeholder="Name or email"></div>
         <div><label>Status</label>
             <select name="status"><option value="">All</option>
-                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == status}"></option></select></div>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == status}"></option></select></div>
         <div><button class="btn sec">Filter</button></div>
         <div><a class="btn sec" th:href="@{/admin/students/export.csv}">Export CSV</a></div>
     </form>
@@ -23,10 +23,10 @@
                     <span class="badge b-risk" th:if="${r.atRisk()}">At risk</span></td>
                 <td th:text="${r.student().email}"></td>
                 <td th:text="${r.student().phone}"></td>
-                <td><span class="badge" th:classappend="'b-' + ${r.student().status}" th:text="${r.student().status}"></span></td>
+                <td><span class="badge" th:if="${r.student().status}" th:classappend="'c-' + ${r.student().status.color}" th:text="${r.student().status.label}"></span></td>
                 <td class="num" th:text="${r.courses()}"></td>
-                <td class="num" th:text="${r.averageLabel()}"></td>
-                <td class="num" th:text="${r.outstanding()}"></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${r.averageColor()}" th:text="${r.averageLabel()}"></span></td>
+                <td class="num" th:classappend="${r.outstanding().signum() > 0} ? 't-red'" th:text="${T(com.lmscrm.service.Charts.Money).format(r.outstanding())}"></td>
             </tr>
         </table>
     </div>

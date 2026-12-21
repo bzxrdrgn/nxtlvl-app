@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${item.title})}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('courses')}"></nav>
+<main class="main">
+    <p class="muted"><a th:href="@{/admin/courses/{id}(id=${course.id})} + '#section-' + ${item.section.id}" th:text="${course.title} + ' · ' + ${item.section.title}"></a></p>
+    <h1><span class="kind" th:text="${item.type.label}"></span> <span th:text="${item.title}"></span></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="card">
+        <p class="muted" th:if="${item.assignment}">Out of <strong th:text="${#numbers.formatDecimal(item.maxScoreOrDefault, 1, 0)}"></strong>
+            <span th:if="${item.dueDate}"> · due <strong th:text="${#temporals.format(item.dueDate, 'd MMM yyyy')}"></strong></span></p>
+        <div class="pre" th:if="${item.body}" th:text="${item.body}"></div>
+        <p th:if="${item.material}">Homework file: <a th:href="@{/admin/courses/materials/{id}/download(id=${item.material.id})}" th:text="${item.material.originalFileName}"></a></p>
+        <div class="video" th:if="${item.embedUrl}"><iframe th:src="${item.embedUrl}" title="Video" allowfullscreen
+             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
+    </div>
+
+    <div class="card" th:if="${item.assignment}">
+        <h2>Hand-ins and grades</h2>
+        <p class="muted">Everyone enrolled in the course. You can grade students who handed in on paper too.
+            Grades: <span class="badge c-green">80%+ good</span> <span class="badge c-yellow">60–79% decent</span> <span class="badge c-red">below 60% poor</span></p>
+        <p class="muted" th:if="${roster.isEmpty()}">Nobody is enrolled in this course yet.</p>
+        <div th:each="r : ${roster}" style="border-top:1px solid var(--line);padding:12px 0">
+            <div class="row" style="gap:20px">
+                <div style="flex:2">
+                    <strong><a th:href="@{/admin/students/{id}(id=${r.student().id})}" th:text="${r.student().fullName}"></a></strong>
+                    <span th:if="${r.submission() == null}" class="badge" th:classappend="${item.pastDue} ? 'c-red' : 'c-gray'" th:text="${item.pastDue} ? 'Missing' : 'Not handed in'"></span>
+                    <span th:if="${r.submission() != null}" class="badge c-blue">Handed in <span th:text="${#temporals.format(r.submission().submittedAt, 'd MMM HH:mm')}"></span></span>
+                    <span th:if="${r.submission() != null and r.submission().late}" class="badge c-yellow">Late</span>
+                    <div class="pre" style="margin-top:6px" th:if="${r.submission() != null and r.submission().answer != null}" th:text="${r.submission().answer}"></div>
+                    <div th:if="${r.submission() != null and r.submission().hasFile()}">
+                        <a th:href="@{/admin/submissions/{id}/file(id=${r.submission().id})}" th:text="${r.submission().originalFileName}"></a></div>
+                </div>
+                <form method="post" th:action="@{/admin/items/{id}/grade(id=${item.id})}" style="flex:1">
+                    <input type="hidden" name="studentId" th:value="${r.student().id}">
+                    <div class="toolbar" style="margin:0">
+                        <input type="number" name="score" step="0.5" min="0" th:max="${item.maxScoreOrDefault}" style="width:90px"
+                               th:value="${r.grade() != null} ? ${r.grade().score}" placeholder="Score" required>
+                        <span class="muted">/ <span th:text="${#numbers.formatDecimal(item.maxScoreOrDefault, 1, 0)}"></span></span>
+                        <span th:if="${r.grade() != null}" class="badge" th:classappend="'c-' + ${r.grade().color}" th:text="${r.grade().percent} + '%'"></span>
+                    </div>
+                    <textarea name="feedback" placeholder="Feedback (optional)" style="min-height:50px;margin-top:6px" th:text="${r.grade() != null} ? ${r.grade().feedback}"></textarea>
+                    <button class="btn sm" th:text="${r.grade() != null} ? 'Update grade' : 'Save grade'">Save grade</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main></div></body></html>

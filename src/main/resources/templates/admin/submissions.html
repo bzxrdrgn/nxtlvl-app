@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('To grade')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('submissions')}"></nav>
+<main class="main">
+    <h1>Hand-ins to grade</h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="card">
+        <p class="muted" th:if="${pending.isEmpty()}">All caught up. Nothing is waiting for a grade.</p>
+        <div th:each="s : ${pending}" style="border-bottom:1px solid var(--line);padding:12px 0">
+            <div class="row" style="gap:20px">
+                <div style="flex:2">
+                    <strong th:text="${s.student.fullName}"></strong> · <a th:href="@{/admin/items/{id}(id=${s.item.id})}" th:text="${s.item.title}"></a>
+                    <small class="muted" th:text="${s.item.section.course.title}"></small><br>
+                    <span class="badge c-blue" th:text="'Handed in ' + ${#temporals.format(s.submittedAt, 'd MMM HH:mm')}"></span>
+                    <span class="badge c-yellow" th:if="${s.late}">Late</span>
+                    <div class="pre" style="margin-top:6px" th:if="${s.answer}" th:text="${s.answer}"></div>
+                    <div th:if="${s.hasFile()}"><a th:href="@{/admin/submissions/{id}/file(id=${s.id})}" th:text="${s.originalFileName}"></a></div>
+                </div>
+                <form method="post" th:action="@{/admin/items/{id}/grade(id=${s.item.id})}" style="flex:1">
+                    <input type="hidden" name="studentId" th:value="${s.student.id}">
+                    <input type="hidden" name="returnTo" value="queue">
+                    <div class="toolbar" style="margin:0">
+                        <input type="number" name="score" step="0.5" min="0" th:max="${s.item.maxScoreOrDefault}" style="width:90px" placeholder="Score" required>
+                        <span class="muted">/ <span th:text="${#numbers.formatDecimal(s.item.maxScoreOrDefault, 1, 0)}"></span></span>
+                    </div>
+                    <textarea name="feedback" placeholder="Feedback (optional)" style="min-height:50px;margin-top:6px"></textarea>
+                    <button class="btn sm">Save grade</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main></div></body></html>

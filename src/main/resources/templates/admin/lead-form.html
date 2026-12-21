@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Lead')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('leads')}"></nav>
+<main class="main">
+    <h1 th:text="${lead.id == null} ? 'Add lead' : ${lead.fullName}"></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <form class="card" th:action="@{/admin/leads/save}" method="post">
+        <input type="hidden" name="id" th:value="${lead.id}">
+        <div class="grid2">
+            <div><label>Name</label><input name="fullName" th:value="${lead.fullName}" required></div>
+            <div><label>Stage</label><select name="stage">
+                <option th:each="s : ${stages}" th:value="${s}" th:text="${s.label}" th:selected="${s == lead.stage}"></option></select></div>
+            <div><label>Email</label><input type="email" name="email" th:value="${lead.email}"></div>
+            <div><label>Phone</label><input name="phone" th:value="${lead.phone}"></div>
+            <div><label>Interested in</label><select name="courseId"><option value="">Not sure yet</option>
+                <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.title}" th:selected="${lead.course != null and c.id == lead.course.id}"></option></select></div>
+            <div><label>Source</label><input name="source" th:value="${lead.source}" placeholder="Instagram, referral, website…"></div>
+        </div>
+        <label>Notes (what was discussed, why they declined…)</label><textarea name="notes" th:text="${lead.notes}"></textarea>
+        <p><button class="btn">Save</button> <a class="btn sec" th:href="@{/admin/leads}">Cancel</a></p>
+    </form>
+    <form th:if="${lead.id != null}" method="post" th:action="@{/admin/leads/{id}/delete(id=${lead.id})}" onsubmit="return confirm('Delete this lead?')">
+        <button class="btn danger sm">Delete lead</button></form>
+</main></div></body></html>

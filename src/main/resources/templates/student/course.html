@@ -10,18 +10,42 @@
         <h2>Announcements</h2>
         <div th:each="a : ${announcements}" style="margin-bottom:10px">
             <strong th:text="${a.title}"></strong> <small class="muted" th:text="${#temporals.format(a.postedAt, 'd MMM yyyy')}"></small>
-            <div th:text="${a.body}" style="white-space:pre-line"></div>
+            <div class="pre" th:text="${a.body}"></div>
         </div>
     </div>
-    <div class="card">
-        <h2>Learning materials</h2>
-        <p class="muted" th:if="${materials.isEmpty()}">Your teacher has not uploaded materials yet.</p>
-        <div class="material" th:each="m : ${materials}">
+
+    <div class="card" th:if="${outline.isEmpty() and looseMaterials.isEmpty()}"><p class="muted">Your teacher hasn't added any content yet.</p></div>
+
+    <div class="section" th:each="sv : ${outline}" th:id="'section-' + ${sv.section().id}">
+        <header><div><h2 th:text="${sv.section().title}"></h2>
+            <div class="muted" th:if="${sv.section().description}" th:text="${sv.section().description}"></div></div></header>
+        <p class="muted" style="padding:0 16px" th:if="${sv.items().isEmpty()}">Coming soon.</p>
+        <div class="item" th:each="it : ${sv.items()}" style="display:block">
+            <span class="kind" th:text="${it.type.label}"></span> <strong th:text="${it.title}"></strong>
+            <th:block th:if="${it.assignment}" th:with="a=${assignmentStatus[it.id]}">
+                <span class="badge" th:if="${a != null}" th:classappend="'c-' + ${a.color}" th:text="${a.grade() != null} ? 'Graded · ' + ${a.grade().percent} + '%' : ${a.status}"></span>
+                <span class="muted" th:if="${it.dueDate}"> · due <span th:text="${#temporals.format(it.dueDate, 'd MMM yyyy')}"></span></span>
+                <div style="margin-top:6px"><a class="btn sm" th:href="@{/student/items/{id}(id=${it.id})}">Open assignment</a></div>
+            </th:block>
+            <th:block th:unless="${it.assignment}">
+                <div class="video" th:if="${it.embedUrl}"><iframe th:src="${it.embedUrl}" th:title="${it.title}" loading="lazy" allowfullscreen
+                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
+                <div class="pre" th:if="${it.body}" th:text="${it.body}" style="margin-top:4px"></div>
+                <div th:if="${it.material}" style="margin-top:6px"><a class="btn sm" th:href="@{/student/materials/{id}/download(id=${it.material.id})}">Download</a>
+                    <small class="muted" th:text="${it.material.originalFileName} + ' · ' + ${it.material.readableSize}"></small></div>
+            </th:block>
+        </div>
+    </div>
+
+    <div class="card" th:unless="${looseMaterials.isEmpty()}">
+        <h2>Other files</h2>
+        <div class="material" th:each="m : ${looseMaterials}">
             <div><strong th:text="${m.title}"></strong> <small class="muted" th:text="${m.readableSize}"></small>
                 <div class="muted" th:text="${m.description}"></div></div>
             <a class="btn sm" th:href="@{/student/materials/{id}/download(id=${m.id})}">Download</a>
         </div>
     </div>
+
     <div class="card">
         <h2>My grades in this course</h2>
         <p class="muted" th:if="${grades.isEmpty()}">No grades yet.</p>
@@ -29,7 +53,7 @@
             <tr><th>Assessment</th><th class="num">Score</th><th>Grade</th><th>Feedback</th></tr>
             <tr th:each="g : ${grades}"><td th:text="${g.assessment}"></td>
                 <td class="num" th:text="${g.score} + ' / ' + ${g.maxScore}"></td>
-                <td><span class="badge" th:classappend="'b-' + ${g.letter}" th:text="${g.letter} + ' · ' + ${g.percent} + '%'"></span></td>
+                <td><span class="badge" th:classappend="'c-' + ${g.color}" th:text="${g.letter} + ' · ' + ${g.percent} + '%'"></span></td>
                 <td th:text="${g.feedback}"></td></tr>
         </table>
     </div>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Performance analytics')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('perf')}"></nav>
+<main class="main" th:with="extra=(${courseId} != null ? '&course=' + ${courseId} : '') + (${sectionId} != null ? '&section=' + ${sectionId} : '')">
+    <h1>Student performance</h1>
+    <div class="periodbar">
+        <div class="tabs">
+            <a th:href="@{/admin/analytics/performance(by='all')} + ${extra}" th:classappend="${p == null} ? 'on'">All time</a>
+            <a th:each="g : ${granularities}" th:href="@{/admin/analytics/performance(by=${g.name().toLowerCase()})} + ${extra}"
+               th:classappend="${p != null and p.granularity() == g} ? 'on'" th:text="${g.label}"></a>
+        </div>
+        <div class="nav" th:if="${p != null}">
+            <a class="btn sec sm" th:href="@{/admin/analytics/performance(by=${by.toLowerCase()},date=${p.previous().iso})} + ${extra}">&larr;</a>
+            <strong th:text="${p.label}"></strong>
+            <a class="btn sec sm" th:href="@{/admin/analytics/performance(by=${by.toLowerCase()},date=${p.next().iso})} + ${extra}">&rarr;</a>
+            <a class="muted" th:unless="${p.current}" th:href="@{/admin/analytics/performance(by=${by.toLowerCase()})} + ${extra}">Back to current</a>
+        </div>
+        <small class="muted" th:if="${p != null}" th:text="${p.rangeLabel}"></small>
+    </div>
+    <form class="toolbar" method="get">
+        <input type="hidden" name="by" th:value="${by.toLowerCase()}">
+        <input type="hidden" name="date" th:if="${p != null}" th:value="${p.iso}">
+        <div><label>Course</label><select name="course" onchange="this.form.section && (this.form.section.value=''); this.form.submit()"><option value="">All courses</option>
+            <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.title}" th:selected="${c.id == courseId}"></option></select></div>
+        <div th:unless="${sections.isEmpty()}"><label>Section</label><select name="section" onchange="this.form.submit()"><option value="">All sections</option>
+            <option th:each="s : ${sections}" th:value="${s.id}" th:text="${s.title}" th:selected="${s.id == sectionId}"></option></select></div>
+        <div><button class="btn sec">Apply</button></div>
+    </form>
+
+    <div th:replace="~{fragments/layout :: figures(${perf.figures()}, ${perf.groups()})}"></div>
+
+    <div class="row">
+        <div class="card">
+            <h2>Grade distribution</h2>
+            <div th:replace="~{fragments/layout :: stack(${perf.bands})}"></div>
+            <p class="muted">Good 80%+ · decent 60–79% · poor below 60%</p>
+        </div>
+        <div class="card" th:if="${perf.trend != null}">
+            <h2>Average grade by <span th:text="${p.granularity().label.toLowerCase()}"></span></h2>
+            <div th:replace="~{fragments/layout :: columns(${perf.trend})}"></div>
+        </div>
+    </div>
+
+    <th:block th:if="${perf.gradeCount == 0}"><div class="card"><p class="muted">No grades in this period. Pick another period or "All time".</p></div></th:block>
+
+    <div class="card" th:unless="${perf.students.isEmpty()}">
+        <h2>Every student</h2>
+        <table>
+            <tr><th>Student</th><th class="num">Grades</th><th class="num">Average</th><th class="num">Median</th><th class="num">Lowest</th><th class="num">Highest</th><th style="width:30%"></th></tr>
+            <tr th:each="s : ${perf.students}">
+                <td><a th:href="@{${s.link()}}" th:text="${s.label()}"></a></td>
+                <td class="num" th:text="${s.count()}"></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${s.color}" th:text="${s.averageLabel()}"></span></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${s.medianColor}" th:text="${s.medianLabel()}"></span></td>
+                <td class="num" th:text="${s.min()} + '%'"></td><td class="num" th:text="${s.max()} + '%'"></td>
+                <td><div class="meter"><span th:class="'f-' + ${s.color}" th:style="'width:' + ${s.average()} + '%'"></span></div></td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="card" th:unless="${perf.byCourse.isEmpty() or courseId != null}">
+        <h2>By course</h2>
+        <table>
+            <tr><th>Course</th><th class="num">Grades</th><th class="num">Average</th><th class="num">Median</th><th style="width:30%"></th></tr>
+            <tr th:each="s : ${perf.byCourse}">
+                <td><a th:href="@{/admin/analytics/performance} + ${s.link()} + '&by=' + ${by.toLowerCase()} + (${p != null} ? '&date=' + ${p.iso} : '')" th:text="${s.label()}"></a></td>
+                <td class="num" th:text="${s.count()}"></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${s.color}" th:text="${s.averageLabel()}"></span></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${s.medianColor}" th:text="${s.medianLabel()}"></span></td>
+                <td><div class="meter"><span th:class="'f-' + ${s.color}" th:style="'width:' + ${s.average()} + '%'"></span></div></td>
+            </tr>
+        </table>
+    </div>
+    <div class="card" th:unless="${perf.bySection.isEmpty() or sectionId != null}">
+        <h2>By section</h2>
+        <table>
+            <tr><th>Section</th><th class="num">Grades</th><th class="num">Average</th><th class="num">Median</th><th style="width:30%"></th></tr>
+            <tr th:each="s : ${perf.bySection}">
+                <td><a th:if="${s.link() != null}" th:href="@{/admin/analytics/performance} + ${s.link()} + '&by=' + ${by.toLowerCase()} + (${p != null} ? '&date=' + ${p.iso} : '')" th:text="${s.label()}"></a>
+                    <span th:if="${s.link() == null}" class="muted" th:text="${s.label()}"></span></td>
+                <td class="num" th:text="${s.count()}"></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${s.color}" th:text="${s.averageLabel()}"></span></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${s.medianColor}" th:text="${s.medianLabel()}"></span></td>
+                <td><div class="meter"><span th:class="'f-' + ${s.color}" th:style="'width:' + ${s.average()} + '%'"></span></div></td>
+            </tr>
+        </table>
+    </div>
+    <div class="card" th:unless="${perf.byTest.isEmpty()}">
+        <h2>By test / assignment</h2>
+        <table>
+            <tr><th>Test</th><th class="num">Grades</th><th class="num">Average</th><th class="num">Median</th><th class="num">Lowest</th><th class="num">Highest</th></tr>
+            <tr th:each="s : ${perf.byTest}">
+                <td th:text="${s.label()}"></td>
+                <td class="num" th:text="${s.count()}"></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${s.color}" th:text="${s.averageLabel()}"></span></td>
+                <td class="num"><span class="badge" th:classappend="'c-' + ${s.medianColor}" th:text="${s.medianLabel()}"></span></td>
+                <td class="num" th:text="${s.min()} + '%'"></td><td class="num" th:text="${s.max()} + '%'"></td>
+            </tr>
+        </table>
+    </div>
+</main></div></body></html>

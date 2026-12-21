@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Expenses')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('expenses')}"></nav>
+<main class="main">
+    <h1>Expenses &amp; teacher pay
+        <span class="right"><a class="btn sec" th:href="@{/admin/expenses/new(category=TEACHER)}">Add teacher payment</a>
+        <a class="btn" th:href="@{/admin/expenses/new}">Add expense</a></span></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <form class="toolbar" method="get">
+        <div><label>Category</label><select name="category"><option value="">All</option>
+            <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}" th:selected="${c == category}"></option></select></div>
+        <div><label>Show</label><select name="show"><option value="">Paid and due</option>
+            <option value="due" th:selected="${show == 'due'}">Still due</option><option value="paid" th:selected="${show == 'paid'}">Paid</option></select></div>
+        <div><button class="btn sec">Filter</button></div>
+    </form>
+    <div class="stats">
+        <div class="stat k-green"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(totalPaid)}"></div><div class="l">Paid (shown)</div></div>
+        <div class="stat k-red"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(totalDue)}"></div><div class="l">Still due (shown)</div></div>
+    </div>
+    <div class="card">
+        <p class="muted" th:if="${expenses.isEmpty()}">No expenses recorded.</p>
+        <table th:unless="${expenses.isEmpty()}">
+            <tr><th>Due</th><th>Category</th><th>Paid to</th><th>What for</th><th class="num">Amount</th><th>Status</th><th>Paid on</th><th></th></tr>
+            <tr th:each="e : ${expenses}">
+                <td th:text="${e.dueDate}"></td><td th:text="${e.category.label}"></td><td th:text="${e.payee}"></td>
+                <td><span th:text="${e.description}"></span> <small class="muted" th:if="${e.course}" th:text="${e.course.title}"></small></td>
+                <td class="num" th:text="${T(com.lmscrm.service.Charts.Money).format(e.amount)} + ' ' + ${e.currency}"></td>
+                <td><span class="badge" th:classappend="'c-' + ${e.color}" th:text="${e.statusLabel}"></span></td>
+                <td th:text="${e.paidOn}"></td>
+                <td class="num" style="white-space:nowrap">
+                    <form class="inline" method="post" th:unless="${e.paid}" th:action="@{/admin/expenses/{id}/mark-paid(id=${e.id})}"><button class="btn sm">Mark paid</button></form>
+                    <a class="btn sec sm" th:href="@{/admin/expenses/{id}/edit(id=${e.id})}">Edit</a>
+                    <form class="inline" method="post" th:action="@{/admin/expenses/{id}/delete(id=${e.id})}" onsubmit="return confirm('Delete this expense?')"><button class="btn danger sm">Delete</button></form>
+                </td>
+            </tr>
+        </table>
+    </div>
+</main></div></body></html>

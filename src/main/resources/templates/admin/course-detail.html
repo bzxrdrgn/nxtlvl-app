@@ -4,26 +4,134 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('courses')}"></nav>
 <main class="main">
-    <h1><span th:text="${course.title}"></span> <a class="btn sec sm right" th:href="@{/admin/courses/{id}/edit(id=${course.id})}">Edit</a></h1>
+    <h1><span th:text="${course.title}"></span>
+        <span class="badge" th:classappend="${course.published} ? 'c-green' : 'c-gray'" th:text="${course.published} ? 'Visible to students' : 'Hidden'"></span>
+        <a class="btn sec sm right" th:href="@{/admin/courses/{id}/edit(id=${course.id})}">Edit details</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <p class="muted" th:text="${course.description}"></p>
 
-    <div class="card">
-        <h2>Learning materials</h2>
-        <form id="upload-form" method="post" enctype="multipart/form-data" th:action="@{/admin/courses/{id}/materials(id=${course.id})}"
-              th:attr="data-direct=${directUpload},data-presign=@{/admin/courses/{id}/materials/presign(id=${course.id})},data-complete=@{/admin/courses/{id}/materials/complete(id=${course.id})}">
-            <div class="grid2">
-                <div><label>File (PDF, slides, video, zip…)</label><input type="file" name="file" required></div>
-                <div><label>Title (optional)</label><input name="title" placeholder="Defaults to the file name"></div>
+    <p class="muted" th:if="${outline.isEmpty()}">Start by adding a section (a week, module or chapter), then add videos, files, readings and assignments to it.</p>
+
+    <div class="section" th:each="sv, st : ${outline}" th:id="'section-' + ${sv.section().id}">
+        <header>
+            <div><h2 th:text="${sv.section().title}"></h2>
+                <div class="muted" th:if="${sv.section().description}" th:text="${sv.section().description}"></div></div>
+            <div style="white-space:nowrap">
+                <form class="inline" method="post" th:action="@{/admin/sections/{id}/move(id=${sv.section().id},by=-1)}" th:unless="${st.first}"><button class="btn sec sm" title="Move up">&uarr;</button></form>
+                <form class="inline" method="post" th:action="@{/admin/sections/{id}/move(id=${sv.section().id},by=1)}" th:unless="${st.last}"><button class="btn sec sm" title="Move down">&darr;</button></form>
+                <form class="inline" method="post" th:action="@{/admin/sections/{id}/delete(id=${sv.section().id})}"
+                      onsubmit="return confirm('Delete this section with all its content and hand-ins? Grades already given are kept.')"><button class="btn danger sm">Delete</button></form>
             </div>
-            <label>Description (optional)</label><input name="description">
-            <p><button class="btn">Upload</button> <span class="muted" id="upload-status"></span></p>
-        </form>
-        <script th:src="@{/js/direct-upload.js}" defer></script>
-        <p class="muted" th:if="${materials.isEmpty()}">No materials uploaded yet.</p>
-        <div class="material" th:each="m : ${materials}">
-            <div><strong th:text="${m.title}"></strong> <small class="muted" th:text="${m.originalFileName} + ' · ' + ${m.readableSize}"></small>
-                <div class="muted" th:text="${m.description}"></div></div>
+        </header>
+        <div class="item" th:each="it, ist : ${sv.items()}">
+            <div style="flex:1;min-width:0">
+                <span class="kind" th:text="${it.type.label}"></span>
+                <strong th:text="${it.title}"></strong>
+                <span th:if="${it.assignment}" class="muted">
+                    · out of <span th:text="${#numbers.formatDecimal(it.maxScoreOrDefault, 1, 0)}"></span>
+                    <span th:if="${it.dueDate}"> · due <span th:text="${#temporals.format(it.dueDate, 'd MMM yyyy')}"></span></span></span>
+                <div class="muted pre" th:if="${it.body}" th:text="${it.body}"></div>
+                <div th:if="${it.youtubeId}"><a th:href="${it.watchUrl}" target="_blank" rel="noopener">Watch on YouTube</a></div>
+                <div th:if="${it.material}"><a th:href="@{/admin/courses/materials/{id}/download(id=${it.material.id})}" th:text="${it.material.originalFileName}"></a>
+                    <small class="muted" th:text="${it.material.readableSize}"></small></div>
+                <details style="margin-top:6px">
+                    <summary>Edit</summary>
+                    <form method="post" th:action="@{/admin/items/{id}/edit(id=${it.id})}">
+                        <label>Title</label><input name="title" th:value="${it.title}" required>
+                        <th:block th:if="${it.youtubeId}"><label>YouTube link</label><input name="youtube" th:value="${it.watchUrl}"></th:block>
+                        <label th:text="${it.assignment} ? 'Instructions' : 'Text'">Text</label><textarea name="body" th:text="${it.body}"></textarea>
+                        <div class="grid2" th:if="${it.assignment}">
+                            <div><label>Due date</label><input type="date" name="dueDate" th:value="${it.dueDate}"></div>
+                            <div><label>Maximum score</label><input type="number" step="0.5" min="1" name="maxScore" th:value="${it.maxScoreOrDefault}"></div>
+                        </div>
+                        <p><button class="btn sm">Save</button></p>
+                    </form>
+                </details>
+            </div>
+            <div style="white-space:nowrap">
+                <a class="btn sm" th:if="${it.assignment}" th:href="@{/admin/items/{id}(id=${it.id})}">Hand-ins &amp; grading</a>
+                <form class="inline" method="post" th:action="@{/admin/items/{id}/move(id=${it.id},by=-1)}" th:unless="${ist.first}"><button class="btn sec sm" title="Move up">&uarr;</button></form>
+                <form class="inline" method="post" th:action="@{/admin/items/{id}/move(id=${it.id},by=1)}" th:unless="${ist.last}"><button class="btn sec sm" title="Move down">&darr;</button></form>
+                <form class="inline" method="post" th:action="@{/admin/items/{id}/delete(id=${it.id})}"
+                      onsubmit="return confirm('Delete this? Hand-ins for it are deleted too.')"><button class="btn danger sm">Delete</button></form>
+            </div>
+        </div>
+        <div class="item" style="display:block">
+            <details>
+                <summary>+ Add a YouTube video</summary>
+                <form method="post" th:action="@{/admin/sections/{id}/items(id=${sv.section().id})}">
+                    <input type="hidden" name="type" value="VIDEO">
+                    <div class="grid2">
+                        <div><label>YouTube link</label><input name="youtube" placeholder="https://www.youtube.com/watch?v=..." required></div>
+                        <div><label>Title</label><input name="title" placeholder="Lesson 1: Introduction"></div>
+                    </div>
+                    <label>Description (optional)</label><textarea name="body"></textarea>
+                    <p><button class="btn sm">Add video</button></p>
+                </form>
+            </details>
+            <details>
+                <summary>+ Add a file (slides, PDF, homework sheet…)</summary>
+                <form method="post" enctype="multipart/form-data" class="upload-form" th:action="@{/admin/sections/{id}/items(id=${sv.section().id})}"
+                      th:attr="data-direct=${directUpload},data-presign=@{/files/presign}">
+                    <input type="hidden" name="type" value="FILE">
+                    <div class="grid2">
+                        <div><label>File</label><input type="file" name="file" required></div>
+                        <div><label>Title (optional)</label><input name="title" placeholder="Defaults to the file name"></div>
+                    </div>
+                    <label>Description (optional)</label><textarea name="body"></textarea>
+                    <p><button class="btn sm">Upload</button> <span class="muted upload-status"></span></p>
+                </form>
+            </details>
+            <details>
+                <summary>+ Add an assignment (students hand in an answer or a file)</summary>
+                <form method="post" enctype="multipart/form-data" class="upload-form" th:action="@{/admin/sections/{id}/items(id=${sv.section().id})}"
+                      th:attr="data-direct=${directUpload},data-presign=@{/files/presign}">
+                    <input type="hidden" name="type" value="ASSIGNMENT">
+                    <label>Title</label><input name="title" placeholder="Homework 1" required>
+                    <label>Instructions</label><textarea name="body"></textarea>
+                    <div class="grid2">
+                        <div><label>Due date (optional)</label><input type="date" name="dueDate"></div>
+                        <div><label>Maximum score</label><input type="number" step="0.5" min="1" name="maxScore" value="100"></div>
+                        <div><label>Homework file (optional)</label><input type="file" name="file"></div>
+                    </div>
+                    <p><button class="btn sm">Add assignment</button> <span class="muted upload-status"></span></p>
+                </form>
+            </details>
+            <details>
+                <summary>+ Add a reading (text)</summary>
+                <form method="post" th:action="@{/admin/sections/{id}/items(id=${sv.section().id})}">
+                    <input type="hidden" name="type" value="TEXT">
+                    <label>Title</label><input name="title" required>
+                    <label>Text</label><textarea name="body" required style="min-height:140px"></textarea>
+                    <p><button class="btn sm">Add reading</button></p>
+                </form>
+            </details>
+            <details>
+                <summary>Rename this section</summary>
+                <form method="post" th:action="@{/admin/sections/{id}/edit(id=${sv.section().id})}">
+                    <label>Title</label><input name="title" th:value="${sv.section().title}" required>
+                    <label>Description</label><input name="description" th:value="${sv.section().description}">
+                    <p><button class="btn sm">Save</button></p>
+                </form>
+            </details>
+        </div>
+    </div>
+
+    <form class="card" method="post" th:action="@{/admin/courses/{id}/sections(id=${course.id})}">
+        <h2>Add a section</h2>
+        <div class="grid2">
+            <div><label>Title</label><input name="title" placeholder="Week 1 · Introduction" required></div>
+            <div><label>Description (optional)</label><input name="description"></div>
+        </div>
+        <p><button class="btn">Add section</button></p>
+    </form>
+    <script th:src="@{/js/direct-upload.js}" defer></script>
+
+    <div class="card" th:unless="${looseMaterials.isEmpty()}">
+        <h2>Other files</h2>
+        <p class="muted">Uploaded before the course had sections. Students still see them at the bottom of the course.</p>
+        <div class="material" th:each="m : ${looseMaterials}">
+            <div><strong th:text="${m.title}"></strong> <small class="muted" th:text="${m.originalFileName} + ' · ' + ${m.readableSize}"></small></div>
             <div style="white-space:nowrap">
                 <a class="btn sec sm" th:href="@{/admin/courses/materials/{id}/download(id=${m.id})}">Download</a>
                 <form class="inline" method="post" th:action="@{/admin/courses/{c}/materials/{m}/delete(c=${course.id},m=${m.id})}"
@@ -38,8 +146,10 @@
             <p class="muted">Enroll students from their profile page.</p>
             <table><tr th:each="e : ${enrollments}">
                 <td><a th:href="@{/admin/students/{id}(id=${e.student.id})}" th:text="${e.student.fullName}"></a></td>
-                <td class="num"><a class="btn sec sm" th:href="@{/admin/grades/new(studentId=${e.student.id},courseId=${course.id})}">Grade</a></td>
+                <td><span class="badge" th:if="${e.student.status}" th:classappend="'c-' + ${e.student.status.color}" th:text="${e.student.status.label}"></span></td>
+                <td class="num"><a class="btn sec sm" th:href="@{/admin/grades/new(studentId=${e.student.id},courseId=${course.id})}">Add grade</a></td>
             </tr></table>
+            <p><a th:href="@{/admin/analytics/performance(course=${course.id})}">Performance in this course &rarr;</a></p>
         </div>
         <div class="card">
             <h2>Announcements</h2>
@@ -54,18 +164,7 @@
         </div>
     </div>
 
-    <div class="card">
-        <h2>Grades in this course</h2>
-        <p class="muted" th:if="${grades.isEmpty()}">No grades yet.</p>
-        <table th:unless="${grades.isEmpty()}">
-            <tr><th>Date</th><th>Student</th><th>Assessment</th><th class="num">%</th><th>Grade</th></tr>
-            <tr th:each="g : ${grades}"><td th:text="${g.gradedOn}"></td><td th:text="${g.student.fullName}"></td>
-                <td th:text="${g.assessment}"></td><td class="num" th:text="${g.percent}"></td>
-                <td><span class="badge" th:classappend="'b-' + ${g.letter}" th:text="${g.letter}"></span></td></tr>
-        </table>
-    </div>
-
     <form method="post" th:action="@{/admin/courses/{id}/delete(id=${course.id})}"
-          onsubmit="return confirm('Delete this course, its materials, enrollments and grades? This cannot be undone.')">
+          onsubmit="return confirm('Delete this course with all its sections, files, hand-ins, enrollments and grades? This cannot be undone.')">
         <button class="btn danger sm">Delete course</button></form>
 </main></div></body></html>

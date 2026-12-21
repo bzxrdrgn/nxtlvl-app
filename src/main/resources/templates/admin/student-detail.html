@@ -5,15 +5,15 @@
 <nav th:replace="~{fragments/layout :: adminNav('students')}"></nav>
 <main class="main">
     <h1><span th:text="${s.fullName}"></span>
-        <span class="badge" th:classappend="'b-' + ${s.status}" th:text="${s.status}"></span>
+        <span class="badge" th:if="${s.status}" th:classappend="'c-' + ${s.status.color}" th:text="${s.status.label}"></span>
         <span class="badge b-risk" th:if="${summary.atRisk()}">At risk</span>
         <a class="btn sec sm right" th:href="@{/admin/students/{id}/edit(id=${s.id})}">Edit</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="stats">
         <div class="stat"><div class="n" th:text="${summary.courses()}"></div><div class="l">Courses</div></div>
-        <div class="stat"><div class="n" th:text="${summary.averageLabel()}"></div><div class="l">Average grade</div></div>
-        <div class="stat"><div class="n" th:text="${summary.paid()}"></div><div class="l">Paid</div></div>
-        <div class="stat"><div class="n" th:text="${summary.outstanding()}"></div><div class="l">Outstanding</div></div>
+        <div class="stat" th:classappend="'k-' + ${summary.averageColor()}"><div class="n" th:text="${summary.averageLabel()}"></div><div class="l">Average grade</div></div>
+        <div class="stat k-green"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(summary.paid())}"></div><div class="l">Paid</div></div>
+        <div class="stat" th:classappend="${summary.outstanding().signum() > 0} ? 'k-red' : 'k-green'"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(summary.outstanding())}"></div><div class="l">Owes</div></div>
     </div>
     <div class="row">
         <div class="card">
@@ -49,8 +49,21 @@
             <tr th:each="g : ${grades}">
                 <td th:text="${g.gradedOn}"></td><td th:text="${g.course.title}"></td><td th:text="${g.assessment}"></td>
                 <td class="num" th:text="${g.score} + ' / ' + ${g.maxScore} + ' (' + ${g.percent} + '%)'"></td>
-                <td><span class="badge" th:classappend="'b-' + ${g.letter}" th:text="${g.letter}"></span></td>
+                <td><span class="badge" th:classappend="'c-' + ${g.color}" th:text="${g.letter}"></span></td>
                 <td class="num"><a class="btn sec sm" th:href="@{/admin/grades/{id}/edit(id=${g.id})}">Edit</a></td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="card" th:unless="${assignments.isEmpty()}">
+        <h2>Assignments</h2>
+        <table>
+            <tr><th>Assignment</th><th>Course</th><th>Due</th><th>Status</th><th></th></tr>
+            <tr th:each="a : ${assignments}">
+                <td th:text="${a.item().title}"></td><td th:text="${a.item().section.course.title}"></td>
+                <td th:text="${a.item().dueDate}"></td>
+                <td><span class="badge" th:classappend="'c-' + ${a.color}" th:text="${a.grade() != null} ? ${a.status} + ' · ' + ${a.grade().percent} + '%' : ${a.status}"></span></td>
+                <td class="num"><a class="btn sec sm" th:href="@{/admin/items/{id}(id=${a.item().id})}">Open</a></td>
             </tr>
         </table>
     </div>
@@ -63,11 +76,11 @@
             <tr th:each="p : ${payments}">
                 <td th:text="${p.dueDate}"></td><td th:text="${p.course?.title} ?: 'General'"></td>
                 <td class="num" th:text="${p.amount} + ' ' + ${p.currency}"></td>
-                <td><span class="badge" th:classappend="'b-' + (${p.effectivelyOverdue} ? 'OVERDUE' : ${p.status})" th:text="${p.effectivelyOverdue} ? 'OVERDUE' : ${p.status}"></span></td>
+                <td><span class="badge" th:classappend="'c-' + ${p.displayStatus.color}" th:text="${p.displayStatus.label}"></span></td>
                 <td th:text="${p.paidOn}"></td>
                 <td class="num">
-                    <form class="inline" method="post" th:if="${p.status.name() != 'PAID'}" th:action="@{/admin/payments/{id}/mark-paid(id=${p.id})}">
-                        <input type="hidden" name="returnTo" th:value="'/admin/students/' + ${s.id}"><button class="btn sm">Mark paid</button></form>
+                    <form class="inline" method="post" th:if="${p.balanceDue.signum() > 0}" th:action="@{/admin/payments/{id}/mark-paid(id=${p.id})}">
+                        <input type="hidden" name="returnTo" th:value="'/admin/students/' + ${s.id}"><button class="btn sm">Mark received</button></form>
                     <a class="btn sec sm" th:href="@{/admin/payments/{id}/edit(id=${p.id})}">Edit</a></td>
             </tr>
         </table>
