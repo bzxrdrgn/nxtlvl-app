@@ -142,4 +142,27 @@ class PlatformTests {
         mvc.perform(get("/student")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("Amount due"))));
         mvc.perform(get("/student/profile")).andExpect(status().isOk());
     }
+
+    @Test
+    void adminCanChangeTheSignInEmail() throws Exception {
+        users.findByEmailIgnoreCase("new@lms.local").ifPresent(users::delete);
+        users.findByEmailIgnoreCase("second@lms.local").ifPresent(users::delete);
+        com.lmscrm.domain.AppUser a = new com.lmscrm.domain.AppUser();
+        a.setFullName("Second Admin"); a.setEmail("second@lms.local");
+        a.setPasswordHash(encoder.encode("secret123")); a.setRole(com.lmscrm.domain.Role.ADMIN); a.setStatus(null);
+        users.save(a);
+        var as = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("second@lms.local").roles("ADMIN");
+        mvc.perform(get("/admin/account").with(as)).andExpect(content().string(containsString("second@lms.local")));
+        // Wrong password and taken emails are refused.
+        mvc.perform(post("/admin/account/email").with(csrf()).with(as).param("email", "new@lms.local").param("current", "nope"))
+                .andExpect(redirectedUrl("/admin/account"));
+        mvc.perform(post("/admin/account/email").with(csrf()).with(as).param("email", "alice@student.local").param("current", "secret123"))
+                .andExpect(redirectedUrl("/admin/account"));
+        assertThat(users.findByEmailIgnoreCase("second@lms.local")).isPresent();
+        mvc.perform(post("/admin/account/email").with(csrf()).with(as).param("email", " New@LMS.local ").param("current", "secret123"))
+                .andExpect(redirectedUrl("/login?emailChanged"));
+        assertThat(users.findByEmailIgnoreCase("new@lms.local")).isPresent();
+        assertThat(users.findByEmailIgnoreCase("second@lms.local")).isEmpty();
+        mvc.perform(formLogin("/login").user("new@lms.local").password("secret123")).andExpect(authenticated().withRoles("ADMIN"));
+    }
 }
