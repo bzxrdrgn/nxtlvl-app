@@ -17,12 +17,25 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     long countByRole(Role role);
     long countByRoleAndStatus(Role role, StudentStatus status);
 
+    /** q is a plain search text; null or blank matches everyone. */
+    default List<AppUser> search(Role role, String q, StudentStatus status) {
+        String pattern = "%" + (q == null ? "" : q.trim().toLowerCase()) + "%";
+        return status == null ? searchAnyStatus(role, pattern) : searchWithStatus(role, pattern, status);
+    }
+
+    // PostgreSQL can't infer the type of a null parameter in "lower(:q)", so the null checks live in Java above.
     @Query("""
            select u from AppUser u where u.role = :role
-             and (:q is null or lower(u.fullName) like lower(concat('%', :q, '%'))
-                             or lower(u.email) like lower(concat('%', :q, '%')))
-             and (:status is null or u.status = :status)
+             and (lower(u.fullName) like :pattern or lower(u.email) like :pattern)
            order by u.fullName
            """)
-    List<AppUser> search(@Param("role") Role role, @Param("q") String q, @Param("status") StudentStatus status);
+    List<AppUser> searchAnyStatus(@Param("role") Role role, @Param("pattern") String pattern);
+
+    @Query("""
+           select u from AppUser u where u.role = :role and u.status = :status
+             and (lower(u.fullName) like :pattern or lower(u.email) like :pattern)
+           order by u.fullName
+           """)
+    List<AppUser> searchWithStatus(@Param("role") Role role, @Param("pattern") String pattern,
+                                   @Param("status") StudentStatus status);
 }
