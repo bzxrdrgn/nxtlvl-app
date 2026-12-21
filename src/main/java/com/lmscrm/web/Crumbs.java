@@ -47,7 +47,7 @@ public final class Crumbs {
 
     private static final Map<String, String> STUDENT_PAGES = Map.of(
             "courses", "My courses", "calendar", "Calendar", "assignments", "Assignments",
-            "grades", "My grades", "profile", "Profile", "search", "Search");
+            "grades", "My grades", "profile", "Profile", "search", "Search", "catalog", "Course catalog");
 
     /** The dashboard a side starts from: "/admin" (LMS pages), "/teacher" or "/student". */
     public static Crumb home(String side) {

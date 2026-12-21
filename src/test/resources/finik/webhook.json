@@ -1,0 +1,1 @@
+{"transactionId":"tx-1","status":"SUCCEEDED","id":"op-9_DEBIT","amount":1500,"fields":{"paymentId":"PID","amount":1500,"note":"Тест"},"requestDate":1766300000000,"transactionDate":1766300001000}

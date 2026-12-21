@@ -24,6 +24,9 @@ public class Course {
     @PositiveOrZero
     private BigDecimal price = BigDecimal.ZERO;
 
+    /** Price in Kyrgyz som for buying the course online with Finik QR; empty = not sold online. */
+    private BigDecimal onlinePrice;
+
     private boolean published = true;
 
     /** Who teaches it (optional). */
@@ -52,6 +55,10 @@ public class Course {
     public void setDescription(String description) { this.description = description; }
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
+    public BigDecimal getOnlinePrice() { return onlinePrice; }
+    public void setOnlinePrice(BigDecimal onlinePrice) { this.onlinePrice = onlinePrice; }
+    /** Students can buy access online when the course is visible and has an online price. */
+    public boolean isForSale() { return published && onlinePrice != null && onlinePrice.signum() > 0; }
     public Teacher getTeacher() { return teacher; }
     public void setTeacher(Teacher teacher) { this.teacher = teacher; }
     public boolean isPublished() { return published; }

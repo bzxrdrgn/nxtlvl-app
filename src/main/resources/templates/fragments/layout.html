@@ -56,6 +56,7 @@
     <div th:replace="~{fragments/layout :: tools('/student/search')}"></div>
     <a th:href="@{/student}" th:classappend="${active == 'home'} ? 'on'">Dashboard</a>
     <a th:href="@{/student/courses}" th:classappend="${active == 'courses'} ? 'on'">My courses</a>
+    <a th:href="@{/student/catalog}" th:classappend="${active == 'catalog'} ? 'on'">Course catalog</a>
     <a th:href="@{/student/calendar}" th:classappend="${active == 'calendar'} ? 'on'">Calendar</a>
     <a th:href="@{/student/assignments}" th:classappend="${active == 'assignments'} ? 'on'">Assignments</a>
     <a th:href="@{/student/grades}" th:classappend="${active == 'grades'} ? 'on'">My grades</a>

@@ -5,6 +5,7 @@ import com.lmscrm.domain.PaymentStatus;
 import com.lmscrm.domain.Role;
 import com.lmscrm.repository.AppUserRepository;
 import com.lmscrm.repository.CourseRepository;
+import com.lmscrm.repository.OnlinePaymentRepository;
 import com.lmscrm.repository.PaymentRepository;
 import com.lmscrm.service.NotFoundException;
 import org.springframework.stereotype.Controller;
@@ -23,8 +24,11 @@ public class AdminPaymentController {
     private final PaymentRepository payments;
     private final AppUserRepository users;
     private final CourseRepository courses;
+    private final OnlinePaymentRepository onlinePayments;
 
-    public AdminPaymentController(PaymentRepository payments, AppUserRepository users, CourseRepository courses) {
+    public AdminPaymentController(PaymentRepository payments, AppUserRepository users, CourseRepository courses,
+                                  OnlinePaymentRepository onlinePayments) {
+        this.onlinePayments = onlinePayments;
         this.payments = payments;
         this.users = users;
         this.courses = courses;
@@ -125,6 +129,7 @@ public class AdminPaymentController {
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, @RequestParam(required = false) String returnTo, RedirectAttributes ra) {
+        onlinePayments.unlinkPayment(id);
         payments.deleteById(id);
         ra.addFlashAttribute("success", "Payment deleted.");
         return "redirect:" + AdminGradeController.safeReturn(returnTo, "/admin/payments");
