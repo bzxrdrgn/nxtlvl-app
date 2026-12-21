@@ -69,6 +69,20 @@ public class DataSeeder implements ApplicationRunner {
         } catch (RuntimeException e) {
             log.warn("Could not link teacher pay to teacher records: {}", e.getMessage());
         }
+        if (props.demo()) {
+            try {
+                demoTeacherSignIn();
+            } catch (RuntimeException e) {
+                log.warn("Could not create the demo teacher sign-in: {}", e.getMessage());
+            }
+        }
+    }
+
+    /** Demo data only: Maria Lopez (teaches Java Fundamentals) signs in as maria@teacher.local / teacher123. */
+    private void demoTeacherSignIn() {
+        teacherService.findByName("Maria Lopez")
+                .filter(t -> t.getAccount() == null && users.findByEmailIgnoreCase("maria@teacher.local").isEmpty())
+                .ifPresent(t -> teacherService.createAccount(t, "maria@teacher.local", "teacher123"));
     }
 
     private void seed() {

@@ -29,6 +29,10 @@ public class Teacher {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /** The sign-in account for the teacher side of the LMS; empty until an admin creates one. */
+    @OneToOne
+    private AppUser account;
+
     public Teacher() {}
     public Teacher(String fullName) { this.fullName = fullName; }
 
@@ -50,4 +54,6 @@ public class Teacher {
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public AppUser getAccount() { return account; }
+    public void setAccount(AppUser account) { this.account = account; }
 }

@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface TeacherRepository extends JpaRepository<Teacher, Long> {
     List<Teacher> findAllByOrderByFullNameAsc();
     Optional<Teacher> findFirstByFullNameIgnoreCase(String fullName);
+    Optional<Teacher> findByAccountId(Long accountId);
 }

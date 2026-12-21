@@ -14,6 +14,7 @@ public class HomeController {
     @GetMapping("/")
     public String home(Authentication auth) {
         boolean admin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        return admin ? "redirect:/admin" : "redirect:/student";
+        boolean teacher = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_TEACHER"));
+        return admin ? "redirect:/admin" : teacher ? "redirect:/teacher" : "redirect:/student";
     }
 }

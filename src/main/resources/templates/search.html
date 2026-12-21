@@ -2,10 +2,10 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Search')}"></head>
 <body><div class="shell">
-<nav th:replace="${admin} ? ~{fragments/layout :: adminNav('')} : ~{fragments/layout :: studentNav('')}"></nav>
+<nav th:replace="${side == 'admin'} ? ~{fragments/layout :: adminNav('')} : (${side == 'teacher'} ? ~{fragments/layout :: teacherNav('')} : ~{fragments/layout :: studentNav('')})"></nav>
 <main class="main">
     <h1>Search</h1>
-    <form class="toolbar" method="get" th:action="${admin} ? @{/admin/search} : @{/student/search}">
+    <form class="toolbar" method="get" th:action="@{/__${side}__/search}">
         <input type="search" name="q" th:value="${q}" placeholder="Students, courses, pages…" style="width:420px;max-width:100%" autofocus>
         <button class="btn">Search</button>
     </form>

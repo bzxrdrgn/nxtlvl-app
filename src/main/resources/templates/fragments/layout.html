@@ -35,6 +35,19 @@
     </div>
 </nav>
 
+<nav th:fragment="teacherNav(active)" class="side">
+    <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Teacher portal</small></div>
+    <div th:replace="~{fragments/layout :: tools('/teacher/search')}"></div>
+    <a th:href="@{/teacher}" th:classappend="${active == 'home'} ? 'on'">Dashboard</a>
+    <a th:href="@{/teacher/courses}" th:classappend="${active == 'courses'} ? 'on'">My courses</a>
+    <a th:href="@{/teacher/submissions}" th:classappend="${active == 'submissions'} ? 'on'">To grade</a>
+    <a th:href="@{/teacher/profile}" th:classappend="${active == 'profile'} ? 'on'">Profile</a>
+    <div class="who">
+        <div th:text="${me?.fullName}">Teacher</div>
+        <form th:action="@{/logout}" method="post"><button>Sign out</button></form>
+    </div>
+</nav>
+<nav th:fragment="lmsNav(active)" th:replace="${base == '/teacher'} ? ~{fragments/layout :: teacherNav(${active})} : ~{fragments/layout :: adminNav(${active})}"></nav>
 <nav th:fragment="studentNav(active)" class="side">
     <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Learning portal</small></div>
     <div th:replace="~{fragments/layout :: tools('/student/search')}"></div>

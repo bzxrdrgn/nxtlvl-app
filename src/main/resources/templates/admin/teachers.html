@@ -9,13 +9,15 @@
     <div class="card">
         <p class="muted" th:if="${rows.isEmpty()}">No teachers yet.</p>
         <table th:unless="${rows.isEmpty()}">
-            <tr><th>Teacher</th><th>Teaches</th><th>Courses</th><th>Status</th><th class="num">Paid</th><th class="num">Due to them</th></tr>
+            <tr><th>Teacher</th><th>Teaches</th><th>Courses</th><th>Status</th><th>Sign-in</th><th class="num">Paid</th><th class="num">Due to them</th></tr>
             <tr th:each="r : ${rows}">
                 <td><a th:href="@{/admin/teachers/{id}(id=${r.teacher().id})}" th:text="${r.teacher().fullName}"></a><br>
                     <small class="muted" th:text="${r.teacher().email}"></small></td>
                 <td th:text="${r.teacher().subjects}"></td>
                 <td><span th:each="c, st : ${r.courses()}"><a th:href="@{/admin/courses/{id}(id=${c.id})}" th:text="${c.title}"></a><span th:unless="${st.last}">, </span></span></td>
                 <td><span class="badge" th:classappend="'c-' + ${r.teacher().color}" th:text="${r.teacher().statusLabel}"></span></td>
+                <td><span class="badge" th:classappend="${r.teacher().account == null} ? 'c-gray' : (${r.teacher().account.enabled} ? 'c-green' : 'c-red')"
+                          th:text="${r.teacher().account == null} ? 'None' : (${r.teacher().account.enabled} ? 'Can sign in' : 'Blocked')"></span></td>
                 <td class="num t-green" th:text="${M.format(r.paid())}"></td>
                 <td class="num" th:classappend="'t-' + ${r.dueColor()}" th:text="${M.format(r.due())}"></td>
             </tr>

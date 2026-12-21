@@ -15,6 +15,13 @@ public class CurrentUserAdvice {
 
     public CurrentUserAdvice(AppUserRepository users) { this.users = users; }
 
+    /** "/admin" or "/teacher": the shared LMS pages (course builder, grading) link within the side they were opened from. */
+    @ModelAttribute("base")
+    public String base(jakarta.servlet.http.HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return path.startsWith("/teacher") ? "/teacher" : "/admin";
+    }
+
     @ModelAttribute("me")
     public AppUser me(Authentication auth) {
         if (auth == null || auth instanceof AnonymousAuthenticationToken) return null;

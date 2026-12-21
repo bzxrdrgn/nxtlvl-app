@@ -24,6 +24,7 @@ public class SecurityConfig {
                 .requestMatchers("/css/**", "/img/**", "/js/**", "/login", "/error").permitAll()
                 .requestMatchers("/admin/**", "/h2-console/**").hasRole("ADMIN")
                 .requestMatchers("/student/**").hasRole("STUDENT")
+                .requestMatchers("/teacher/**").hasRole("TEACHER")
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/login")
