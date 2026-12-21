@@ -94,6 +94,14 @@ public class LmsService {
         list.add(to, target);
     }
 
+    /** An optional YouTube link on an assignment, reading or file: empty is fine, a non-YouTube link is not. */
+    private static String optionalYoutube(String youtube) {
+        if (youtube == null || youtube.isBlank()) return null;
+        String id = ContentItem.parseYoutubeId(youtube);
+        if (id == null) throw new IllegalArgumentException("That doesn't look like a YouTube link. Paste the address of the video page.");
+        return id;
+    }
+
     /** Adds a video, file, reading or assignment to a section. */
     @Transactional
     public ContentItem addItem(CourseSection section, ContentType type, String title, String body, String youtube,
@@ -112,11 +120,13 @@ public class LmsService {
                 if (file == null) throw new IllegalArgumentException("Choose a file to upload.");
             }
             case ASSIGNMENT -> {
+                it.setYoutubeId(optionalYoutube(youtube));
                 it.setDueDate(dueDate);
                 it.setMaxScore(maxScore == null || maxScore <= 0 ? 100.0 : maxScore);
             }
             case TEXT -> {
-                if (it.getBody() == null) throw new IllegalArgumentException("Write the reading text.");
+                it.setYoutubeId(optionalYoutube(youtube));
+                if (it.getBody() == null && it.getYoutubeId() == null) throw new IllegalArgumentException("Write the reading text.");
             }
         }
         String fallback = file != null ? file.originalName() : type.getLabel();
@@ -144,6 +154,8 @@ public class LmsService {
             String id = ContentItem.parseYoutubeId(youtube);
             if (id == null) throw new IllegalArgumentException("That doesn't look like a YouTube link.");
             it.setYoutubeId(id);
+        } else if (it.getType() != ContentType.VIDEO && youtube != null) {
+            it.setYoutubeId(optionalYoutube(youtube)); // an empty field removes the video
         }
         if (it.isAssignment()) {
             it.setDueDate(dueDate);

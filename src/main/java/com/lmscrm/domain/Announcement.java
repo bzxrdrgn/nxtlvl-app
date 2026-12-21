@@ -31,4 +31,7 @@ public class Announcement {
     public String getBody() { return body; }
     public void setBody(String body) { this.body = body; }
     public LocalDateTime getPostedAt() { return postedAt; }
+
+    /** The message split into text and embedded YouTube videos. */
+    public java.util.List<RichText.Part> getBodyParts() { return RichText.parts(getBody()); }
 }

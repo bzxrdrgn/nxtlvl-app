@@ -139,7 +139,7 @@ class PlatformTests {
         mvc.perform(get("/student/assignments")).andExpect(status().isOk()).andExpect(content().string(containsString("Homework 1")));
         Long javaId = courses.findAll().stream().filter(c -> c.getTitle().equals("Java Fundamentals")).findFirst().orElseThrow().getId();
         mvc.perform(get("/student/courses/{id}", javaId)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("youtube-nocookie.com/embed/")))
+                .andExpect(content().string(containsString("data-yt=\"")))
                 .andExpect(content().string(containsString("Week 1")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Midterm"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Homework 1"))));

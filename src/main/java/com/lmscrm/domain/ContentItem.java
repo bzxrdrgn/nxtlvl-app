@@ -65,6 +65,9 @@ public class ContentItem {
 
     public boolean isAssignment() { return type == ContentType.ASSIGNMENT; }
 
+    /** The text split into text and embedded YouTube videos (links pasted into the text). */
+    public java.util.List<RichText.Part> getBodyParts() { return RichText.parts(body); }
+
     public boolean isPastDue() { return dueDate != null && dueDate.isBefore(LocalDate.now()); }
 
     public double getMaxScoreOrDefault() { return maxScore == null || maxScore <= 0 ? 100 : maxScore; }

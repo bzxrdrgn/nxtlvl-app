@@ -12,7 +12,7 @@
         <h2>Announcements</h2>
         <div th:each="a : ${announcements}" style="margin-bottom:10px">
             <strong th:text="${a.title}"></strong> <small class="muted" th:text="${#temporals.format(a.postedAt, 'd MMM yyyy')}"></small>
-            <div class="pre" th:text="${a.body}"></div>
+            <th:block th:replace="~{fragments/layout :: rich(${a.bodyParts}, ${a.title})}"></th:block>
         </div>
     </div>
 
@@ -25,11 +25,13 @@
         <div class="item" th:each="it : ${sv.items()}" style="display:block">
             <span class="kind" th:text="${it.type.label}"></span> <strong th:text="${it.title}"></strong>
             <th:block>
-                <div class="video" th:if="${it.embedUrl}"><iframe th:src="${it.embedUrl}" th:title="${it.title}" loading="lazy" allowfullscreen
-                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
-                <div class="pre" th:if="${it.body}" th:text="${it.body}" style="margin-top:4px"></div>
-                <div th:if="${it.material}" style="margin-top:6px"><a class="btn sm" th:href="@{/student/materials/{id}/download(id=${it.material.id})}">Download</a>
-                    <small class="muted" th:text="${it.material.originalFileName} + ' · ' + ${it.material.readableSize}"></small></div>
+                <th:block th:if="${it.youtubeId}"><div th:replace="~{fragments/layout :: yt(${it.youtubeId}, ${it.title})}"></div></th:block>
+                <div style="margin-top:4px" th:if="${it.body}"><th:block th:replace="~{fragments/layout :: rich(${it.bodyParts}, ${it.title})}"></th:block></div>
+                <th:block th:if="${it.material}">
+                    <th:block th:if="${it.material.pdf}"><div th:replace="~{fragments/layout :: pdf(@{/student/materials/{id}/download(id=${it.material.id})}, ${it.material.originalFileName})}"></div></th:block>
+                    <div th:unless="${it.material.pdf}" style="margin-top:6px"><a class="btn sm" th:href="@{/student/materials/{id}/download(id=${it.material.id})}">Download</a>
+                        <small class="muted" th:text="${it.material.originalFileName} + ' · ' + ${it.material.readableSize}"></small></div>
+                </th:block>
             </th:block>
         </div>
     </div>
@@ -40,6 +42,7 @@
             <div><strong th:text="${m.title}"></strong> <small class="muted" th:text="${m.readableSize}"></small>
                 <div class="muted" th:text="${m.description}"></div></div>
             <a class="btn sm" th:href="@{/student/materials/{id}/download(id=${m.id})}">Download</a>
+            <th:block th:if="${m.pdf}"><div th:replace="~{fragments/layout :: pdf(@{/student/materials/{id}/download(id=${m.id})}, ${m.originalFileName})}"></div></th:block>
         </div>
     </div>
 

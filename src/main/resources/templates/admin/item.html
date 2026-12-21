@@ -10,10 +10,12 @@
     <div class="card">
         <p class="muted" th:if="${item.assignment}">Out of <strong th:text="${#numbers.formatDecimal(item.maxScoreOrDefault, 1, 0)}"></strong>
             <span th:if="${item.dueDate}"> · due <strong th:text="${#temporals.format(item.dueDate, 'd MMM yyyy')}"></strong></span></p>
-        <div class="pre" th:if="${item.body}" th:text="${item.body}"></div>
-        <p th:if="${item.material}">Homework file: <a th:href="@{__${base}__/courses/materials/{id}/download(id=${item.material.id})}" th:text="${item.material.originalFileName}"></a></p>
-        <div class="video" th:if="${item.embedUrl}"><iframe th:src="${item.embedUrl}" title="Video" allowfullscreen
-             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
+        <th:block th:replace="~{fragments/layout :: rich(${item.bodyParts}, ${item.title})}"></th:block>
+        <th:block th:if="${item.youtubeId}"><div th:replace="~{fragments/layout :: yt(${item.youtubeId}, ${item.title})}"></div></th:block>
+        <th:block th:if="${item.material}">
+            <th:block th:if="${item.material.pdf}"><div th:replace="~{fragments/layout :: pdf(@{__${base}__/courses/materials/{id}/download(id=${item.material.id})}, ${item.material.originalFileName})}"></div></th:block>
+            <p th:unless="${item.material.pdf}">Homework file: <a th:href="@{__${base}__/courses/materials/{id}/download(id=${item.material.id})}" th:text="${item.material.originalFileName}"></a></p>
+        </th:block>
     </div>
 
     <div class="card" th:if="${item.assignment}">
@@ -30,7 +32,9 @@
                     <span th:if="${r.submission() != null and r.submission().late}" class="badge c-yellow">Late</span>
                     <div class="pre" style="margin-top:6px" th:if="${r.submission() != null and r.submission().answer != null}" th:text="${r.submission().answer}"></div>
                     <div th:if="${r.submission() != null and r.submission().hasFile()}">
-                        <a th:href="@{__${base}__/submissions/{id}/file(id=${r.submission().id})}" th:text="${r.submission().originalFileName}"></a></div>
+                        <a th:href="@{__${base}__/submissions/{id}/file(id=${r.submission().id})}" th:text="${r.submission().originalFileName}"></a>
+                        <details th:if="${r.submission().pdf}"><summary>Preview PDF</summary>
+                            <div th:replace="~{fragments/layout :: pdf(@{__${base}__/submissions/{id}/file(id=${r.submission().id})}, ${r.submission().originalFileName})}"></div></details></div>
                 </div>
                 <form method="post" th:action="@{__${base}__/items/{id}/grade(id=${item.id})}" style="flex:1">
                     <input type="hidden" name="studentId" th:value="${r.student().id}">

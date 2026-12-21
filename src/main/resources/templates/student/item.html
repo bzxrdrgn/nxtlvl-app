@@ -10,11 +10,13 @@
     <div class="card">
         <p class="muted" th:if="${item.assignment}">Out of <strong th:text="${#numbers.formatDecimal(item.maxScoreOrDefault, 1, 0)}"></strong>
             <span th:if="${item.dueDate}"> · due <strong th:text="${#temporals.format(item.dueDate, 'EEEE d MMM yyyy')}"></strong></span></p>
-        <div class="pre" th:if="${item.body}" th:text="${item.body}"></div>
-        <div class="video" th:if="${item.embedUrl}"><iframe th:src="${item.embedUrl}" th:title="${item.title}" allowfullscreen
-             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
-        <p th:if="${item.material}"><a class="btn sm" th:href="@{/student/materials/{id}/download(id=${item.material.id})}">Download homework file</a>
-            <small class="muted" th:text="${item.material.originalFileName}"></small></p>
+        <th:block th:replace="~{fragments/layout :: rich(${item.bodyParts}, ${item.title})}"></th:block>
+        <th:block th:if="${item.youtubeId}"><div th:replace="~{fragments/layout :: yt(${item.youtubeId}, ${item.title})}"></div></th:block>
+        <th:block th:if="${item.material}">
+            <th:block th:if="${item.material.pdf}"><div th:replace="~{fragments/layout :: pdf(@{/student/materials/{id}/download(id=${item.material.id})}, ${item.material.originalFileName})}"></div></th:block>
+            <p th:unless="${item.material.pdf}"><a class="btn sm" th:href="@{/student/materials/{id}/download(id=${item.material.id})}">Download homework file</a>
+                <small class="muted" th:text="${item.material.originalFileName}"></small></p>
+        </th:block>
     </div>
 
     <div class="card" th:if="${grade != null}">
