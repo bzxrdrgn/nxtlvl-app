@@ -77,8 +77,9 @@ public class StudentPortalController {
     @GetMapping
     public String home(Authentication auth, Model model) {
         AppUser me = me(auth);
-        List<Long> ids = enrollments.findByStudentIdOrderByEnrolledAtDesc(me.getId()).stream()
-                .filter(e -> e.getCourse().isPublished()).map(e -> e.getCourse().getId()).toList();
+        List<Course> myCourses = enrollments.findByStudentIdOrderByEnrolledAtDesc(me.getId()).stream()
+                .map(Enrollment::getCourse).filter(Course::isPublished).toList();
+        List<Long> ids = myCourses.stream().map(Course::getId).toList();
         List<LmsService.AssignmentRow> all = lms.assignmentsFor(me, ids);
         List<LmsService.AssignmentRow> todo = all.stream().filter(a -> a.grade() == null && a.submission() == null).toList();
         List<Grade> myGrades = grades.findByStudentIdOrderByGradedOnDesc(me.getId());
@@ -98,6 +99,10 @@ public class StudentPortalController {
 
         model.addAttribute("figures", figs);
         model.addAttribute("figureGroups", Charts.groupsOf(figs));
+        model.addAttribute("myCourses", myCourses);
+        model.addAttribute("todoCount", todo.size());
+        model.addAttribute("averageLabel", summary.averageLabel());
+        model.addAttribute("averageColor", summary.averageColor());
         model.addAttribute("todo", todo.stream().limit(6).toList());
         model.addAttribute("announcements", announcements.findForCourses(ids).stream().limit(5).toList());
         model.addAttribute("recentGrades", myGrades.stream().limit(5).toList());

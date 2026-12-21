@@ -116,3 +116,12 @@ h1 .btn{font-size:15px;font-weight:500;vertical-align:middle}h1 .btn.sm{font-siz
 .chips input{width:220px;margin-left:auto}
 @media(max-width:800px){.board{grid-template-columns:1fr}.chips input{width:100%;margin-left:0}}
 .stat.k-red{border-left:4px solid var(--red)}.stat.k-orange{border-left:4px solid var(--orange)}.stat.k-yellow{border-left:4px solid var(--yellow)}.stat.k-green{border-left:4px solid var(--green)}.stat.k-blue{border-left:4px solid var(--blue)}.stat.k-indigo{border-left:4px solid var(--indigo)}.stat.k-purple{border-left:4px solid var(--purple)}.stat.k-gray{border-left:4px solid var(--gray)}
+/* Ribbon: a bar of tabs that picks the dashboard section to show. */
+.ribbon{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:4px;background:#e9e9e9;border-radius:14px;padding:4px;margin-bottom:16px}
+.ribbon button{border:0;border-radius:10px;background:transparent;font:inherit;padding:10px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.ribbon button:hover{background:#f6f6f6}
+.ribbon button[aria-selected=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ribbon .rl{font-size:14px;color:#555}
+.ribbon .rv{font-size:18px;font-weight:700}
+.panel .line{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee}
+.panel .line:last-of-type{margin-bottom:10px}
