@@ -3,29 +3,27 @@
 <head th:replace="~{fragments/layout :: head(${s.fullName})}"></head>
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('students')}"></nav>
-<main class="main">
+<main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
+    <p class="muted"><a th:href="@{/admin/students}">&larr; Students</a></p>
     <h1><span th:text="${s.fullName}"></span>
         <span class="badge" th:if="${s.status}" th:classappend="'c-' + ${s.status.color}" th:text="${s.status.label}"></span>
         <span class="badge b-risk" th:if="${summary.atRisk()}">At risk</span>
         <a class="btn sec sm right" th:href="@{/admin/students/{id}/edit(id=${s.id})}">Edit</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
-    <div class="stats">
-        <div class="stat"><div class="n" th:text="${summary.courses()}"></div><div class="l">Courses</div></div>
-        <div class="stat" th:classappend="'k-' + ${summary.averageColor()}"><div class="n" th:text="${summary.averageLabel()}"></div><div class="l">Average grade</div></div>
-        <div class="stat k-green"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(summary.paid())}"></div><div class="l">Paid</div></div>
-        <div class="stat" th:classappend="${summary.outstanding().signum() > 0} ? 'k-red' : 'k-green'"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(summary.outstanding())}"></div><div class="l">Owes</div></div>
-    </div>
-    <div class="row">
-        <div class="card">
+    <div th:replace="~{fragments/layout :: ribbon(${tabs})}"></div>
+
+    <section class="card panel" role="tabpanel" data-panel="profile">
+        <div class="cols2">
+            <div>
             <h2>Contact</h2>
-            <p><a th:href="'mailto:' + ${s.email}" th:text="${s.email}"></a><br>
-               <span th:text="${s.phone}"></span><br>
-               <span class="muted" th:text="${s.address}"></span></p>
-            <p class="muted">Joined <span th:text="${#temporals.format(s.createdAt, 'd MMM yyyy')}"></span>
-               <span th:if="${s.dateOfBirth}"> · Born <span th:text="${#temporals.format(s.dateOfBirth, 'd MMM yyyy')}"></span></span></p>
-            <p th:if="${s.notes}" th:text="${s.notes}" style="white-space:pre-line"></p>
-        </div>
-        <div class="card">
+                <p><a th:href="'mailto:' + ${s.email}" th:text="${s.email}"></a><br>
+                   <span th:text="${s.phone}"></span><br>
+                   <span class="muted" th:text="${s.address}"></span></p>
+                <p class="muted">Joined <span th:text="${#temporals.format(s.createdAt, 'd MMM yyyy')}"></span>
+                   <span th:if="${s.dateOfBirth}"> · Born <span th:text="${#temporals.format(s.dateOfBirth, 'd MMM yyyy')}"></span></span></p>
+                <p th:if="${s.notes}" th:text="${s.notes}" style="white-space:pre-line"></p>
+            </div>
+            <div>
             <h2>Courses</h2>
             <table>
                 <tr th:each="e : ${enrollments}">
@@ -38,10 +36,60 @@
                 <select name="courseId"><option th:each="c : ${availableCourses}" th:value="${c.id}" th:text="${c.title}"></option></select>
                 <button class="btn sm">Enroll</button>
             </form>
+            </div>
         </div>
-    </div>
+    </section>
 
-    <div class="card">
+    <section class="card panel" role="tabpanel" data-panel="finances" hidden>
+        <table class="figs">
+            <tr><td class="figbar"><span class="f-green"></span></td><td>Paid so far</td><td class="v t-green" th:text="${M.format(summary.paid())}"></td></tr>
+            <tr><td class="figbar"><span th:class="${summary.outstanding().signum() > 0} ? 'f-red' : 'f-green'"></span></td><td>Still due</td>
+                <td class="v" th:classappend="${summary.outstanding().signum() > 0} ? 't-red' : 't-green'" th:text="${M.format(summary.outstanding())}"></td></tr>
+            <tr><td class="figbar"><span th:class="${summary.overduePayments() > 0} ? 'f-red' : 'f-green'"></span></td><td>Overdue payments</td>
+                <td class="v" th:classappend="${summary.overduePayments() > 0} ? 't-red' : 't-green'" th:text="${summary.overduePayments()}"></td></tr>
+            <tr th:if="${refunds.signum() > 0}"><td class="figbar"><span class="f-purple"></span></td><td>Refunds</td><td class="v t-purple" th:text="${M.format(refunds)}"></td></tr>
+        </table>
+        <h2 style="margin-top:18px">Payments due <a class="btn sm right" th:href="@{/admin/payments/new(studentId=${s.id})}">Add payment</a></h2>
+        <p class="muted" th:if="${paymentsDue.isEmpty()}">Nothing due.</p>
+        <table th:unless="${paymentsDue.isEmpty()}">
+            <tr><th>Due</th><th>For</th><th class="num">Amount</th><th class="num">Still due</th><th>Status</th><th>Paid on</th><th></th></tr>
+            <tr th:each="p : ${paymentsDue}">
+                <td th:text="${p.dueDate}"></td><td th:text="${p.course?.title} ?: 'General'"></td>
+                <td class="num" th:text="${M.format(p.amount)} + ' ' + ${p.currency}"></td>
+                <td class="num" th:classappend="${p.balanceDue.signum() > 0} ? 't-red'" th:text="${M.format(p.balanceDue)}"></td>
+                <td><span class="badge" th:classappend="'c-' + ${p.displayStatus.color}" th:text="${p.displayStatus.label}"></span></td>
+                <td th:text="${p.paidOn}"></td>
+                <td class="num">
+                    <form class="inline" method="post" th:if="${p.balanceDue.signum() > 0}" th:action="@{/admin/payments/{id}/mark-paid(id=${p.id})}">
+                        <input type="hidden" name="returnTo" th:value="'/admin/students/' + ${s.id} + '#finances'"><button class="btn sm">Mark received</button></form>
+                    <a class="btn sec sm" th:href="@{/admin/payments/{id}/edit(id=${p.id})}">Edit</a></td>
+            </tr>
+        </table>
+        <h2 style="margin-top:18px">Payments done</h2>
+        <p class="muted" th:if="${paymentsDone.isEmpty()}">No payments received yet.</p>
+        <table th:unless="${paymentsDone.isEmpty()}">
+            <tr><th>Due</th><th>For</th><th class="num">Amount</th><th class="num">Still due</th><th>Status</th><th>Paid on</th><th></th></tr>
+            <tr th:each="p : ${paymentsDone}">
+                <td th:text="${p.dueDate}"></td><td th:text="${p.course?.title} ?: 'General'"></td>
+                <td class="num" th:text="${M.format(p.amount)} + ' ' + ${p.currency}"></td>
+                <td class="num" th:classappend="${p.balanceDue.signum() > 0} ? 't-red'" th:text="${M.format(p.balanceDue)}"></td>
+                <td><span class="badge" th:classappend="'c-' + ${p.displayStatus.color}" th:text="${p.displayStatus.label}"></span></td>
+                <td th:text="${p.paidOn}"></td>
+                <td class="num">
+                    <form class="inline" method="post" th:if="${p.balanceDue.signum() > 0}" th:action="@{/admin/payments/{id}/mark-paid(id=${p.id})}">
+                        <input type="hidden" name="returnTo" th:value="'/admin/students/' + ${s.id} + '#finances'"><button class="btn sm">Mark received</button></form>
+                    <a class="btn sec sm" th:href="@{/admin/payments/{id}/edit(id=${p.id})}">Edit</a></td>
+            </tr>
+        </table>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="study" hidden>
+        <table class="figs">
+            <tr><td class="figbar"><span class="f-blue"></span></td><td>Courses</td><td class="v t-blue" th:text="${summary.courses()}"></td></tr>
+            <tr><td class="figbar"><span th:class="'f-' + ${summary.averageColor()}"></span></td><td>Average grade</td><td class="v" th:classappend="'t-' + ${summary.averageColor()}" th:text="${summary.averageLabel()}"></td></tr>
+            <tr><td class="figbar"><span class="f-gray"></span></td><td>Graded items</td><td class="v t-gray" th:text="${summary.gradedItems()}"></td></tr>
+        </table>
+        <div style="margin-top:18px">
         <h2>Grades <a class="btn sm right" th:href="@{/admin/grades/new(studentId=${s.id})}">Add grade</a></h2>
         <p class="muted" th:if="${grades.isEmpty()}">No grades yet.</p>
         <table th:unless="${grades.isEmpty()}">
@@ -53,9 +101,8 @@
                 <td class="num"><a class="btn sec sm" th:href="@{/admin/grades/{id}/edit(id=${g.id})}">Edit</a></td>
             </tr>
         </table>
-    </div>
-
-    <div class="card" th:unless="${assignments.isEmpty()}">
+        </div>
+        <div style="margin-top:18px" th:unless="${assignments.isEmpty()}">
         <h2>Assignments</h2>
         <table>
             <tr><th>Assignment</th><th>Course</th><th>Due</th><th>Status</th><th></th></tr>
@@ -66,27 +113,10 @@
                 <td class="num"><a class="btn sec sm" th:href="@{/admin/items/{id}(id=${a.item().id})}">Open</a></td>
             </tr>
         </table>
-    </div>
+        </div>
+    </section>
 
-    <div class="card">
-        <h2>Payments <a class="btn sm right" th:href="@{/admin/payments/new(studentId=${s.id})}">Add payment</a></h2>
-        <p class="muted" th:if="${payments.isEmpty()}">No payments yet.</p>
-        <table th:unless="${payments.isEmpty()}">
-            <tr><th>Due</th><th>For</th><th class="num">Amount</th><th>Status</th><th>Paid on</th><th></th></tr>
-            <tr th:each="p : ${payments}">
-                <td th:text="${p.dueDate}"></td><td th:text="${p.course?.title} ?: 'General'"></td>
-                <td class="num" th:text="${p.amount} + ' ' + ${p.currency}"></td>
-                <td><span class="badge" th:classappend="'c-' + ${p.displayStatus.color}" th:text="${p.displayStatus.label}"></span></td>
-                <td th:text="${p.paidOn}"></td>
-                <td class="num">
-                    <form class="inline" method="post" th:if="${p.balanceDue.signum() > 0}" th:action="@{/admin/payments/{id}/mark-paid(id=${p.id})}">
-                        <input type="hidden" name="returnTo" th:value="'/admin/students/' + ${s.id}"><button class="btn sm">Mark received</button></form>
-                    <a class="btn sec sm" th:href="@{/admin/payments/{id}/edit(id=${p.id})}">Edit</a></td>
-            </tr>
-        </table>
-    </div>
-
-    <div class="card">
+    <section class="card panel" role="tabpanel" data-panel="notes" hidden>
         <h2>Contact log</h2>
         <form method="post" th:action="@{/admin/students/{id}/notes(id=${s.id})}">
             <div class="toolbar"><select name="channel"><option>Call</option><option>Email</option><option>Meeting</option><option>Other</option></select></div>
@@ -97,7 +127,7 @@
             <small class="muted"><span th:text="${n.channel}"></span> · <span th:text="${#temporals.format(n.createdAt, 'd MMM yyyy HH:mm')}"></span> · <span th:text="${n.author}"></span></small>
             <div th:text="${n.text}" style="white-space:pre-line"></div>
         </div>
-    </div>
+    </section>
 
     <form method="post" th:action="@{/admin/students/{id}/delete(id=${s.id})}"
           onsubmit="return confirm('Delete this student and all their grades, payments and notes? This cannot be undone.')">

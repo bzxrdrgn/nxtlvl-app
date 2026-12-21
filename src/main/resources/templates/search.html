@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Search')}"></head>
+<body><div class="shell">
+<nav th:replace="${admin} ? ~{fragments/layout :: adminNav('')} : ~{fragments/layout :: studentNav('')}"></nav>
+<main class="main">
+    <h1>Search</h1>
+    <form class="toolbar" method="get" th:action="${admin} ? @{/admin/search} : @{/student/search}">
+        <input type="search" name="q" th:value="${q}" placeholder="Students, courses, pages…" style="width:420px;max-width:100%" autofocus>
+        <button class="btn">Search</button>
+    </form>
+    <p class="muted" th:if="${q == null or q.isBlank()}">Type what you're looking for: a name, a course, a page like "finances" or "grades".</p>
+    <p class="muted" th:if="${q != null and !q.isBlank() and groups.isEmpty()}">Nothing found for "<span th:text="${q}"></span>".</p>
+    <div class="card results" th:each="g : ${groups}">
+        <h2 th:text="${g.name()}"></h2>
+        <div class="line" th:each="h : ${g.hits()}">
+            <a th:href="@{${h.link()}}" th:text="${h.title()}"></a>
+            <span class="muted" th:text="${h.detail()}"></span>
+        </div>
+    </div>
+</main></div></body></html>

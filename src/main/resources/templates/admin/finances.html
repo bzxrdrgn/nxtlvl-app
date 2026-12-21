@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Finances')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('finances')}"></nav>
+<main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
+    <h1>Finances
+        <span class="right">
+            <a class="btn sm" th:href="@{/admin/payments/new}">Add student payment</a>
+            <a class="btn sm" th:href="@{/admin/expenses/new}">Add expense</a>
+            <a class="btn sec sm" th:href="@{/admin/expenses/new(category='TEACHER')}">Add teacher pay</a>
+        </span></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div th:replace="~{fragments/layout :: periodbar('/admin/finances', ${p}, '')}"></div>
+    <div th:replace="~{fragments/layout :: ribbon(${tabs})}"></div>
+
+    <section class="card panel" role="tabpanel" data-panel="income">
+        <h2>Income <small class="muted" th:text="${p.label}"></small></h2>
+        <p class="muted">Tuition counts as revenue in the period it falls due; refunds reduce revenue when they are agreed.</p>
+        <table class="ledger">
+            <tr><th>Date</th><th>Student</th><th>For</th><th>Status</th><th class="num">Amount</th></tr>
+            <th:block th:replace="~{fragments/layout :: ledgerBlock(${s.tuition()})}"></th:block>
+            <th:block th:replace="~{fragments/layout :: ledgerBlock(${s.refunds()})}"></th:block>
+            <tr class="total"><td colspan="4">Net revenue</td><td class="num t-green" th:text="${M.format(s.netRevenue())}"></td></tr>
+        </table>
+        <p><a class="muted" th:href="@{/admin/payments}">All student payments &rarr;</a></p>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="expenses" hidden>
+        <h2>Expenses <small class="muted" th:text="${p.label}"></small></h2>
+        <p class="muted">Expenses count in the period they are owed, paid or not. Teacher pay is one of the categories.</p>
+        <table class="ledger">
+            <tr><th>Date</th><th>Paid to</th><th>For</th><th>Status</th><th class="num">Amount</th></tr>
+            <tr th:if="${s.expenseBlocks().isEmpty()}"><td colspan="5" class="muted">No expenses in this period.</td></tr>
+            <th:block th:each="b : ${s.expenseBlocks()}"><th:block th:replace="~{fragments/layout :: ledgerBlock(${b})}"></th:block></th:block>
+            <tr class="total"><td colspan="4">Total expenses</td><td class="num t-red" th:text="${M.format(s.totalExpenses())}"></td></tr>
+        </table>
+        <p><a class="muted" th:href="@{/admin/expenses}">All expenses &amp; teacher pay &rarr;</a></p>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="assets" hidden>
+        <h2>Assets <small class="muted">as of today</small></h2>
+        <table class="ledger">
+            <tr><th>Date</th><th>Student</th><th>For</th><th>Status</th><th class="num">Amount</th></tr>
+            <tr class="sub"><td colspan="4"><strong>Cash and cash equivalents</strong></td><td class="num t-blue"><strong th:text="${M.format(s.cash())}"></strong></td></tr>
+            <tr><td></td><td colspan="3">Payments received from students</td><td class="num" th:text="${M.format(s.cashIn())}"></td></tr>
+            <tr><td></td><td colspan="3">Refunds paid out</td><td class="num" th:text="'−' + ${M.format(s.refundsPaidOut())}"></td></tr>
+            <tr><td></td><td colspan="3">Expenses and teacher pay paid out</td><td class="num" th:text="'−' + ${M.format(s.expensesPaidOut())}"></td></tr>
+            <th:block th:replace="~{fragments/layout :: ledgerBlock(${s.receivables()})}"></th:block>
+            <tr class="total"><td colspan="4">Total assets</td><td class="num t-blue" th:text="${M.format(s.totalAssets())}"></td></tr>
+        </table>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="liabilities" hidden>
+        <h2>Liabilities <small class="muted">as of today</small></h2>
+        <table class="ledger">
+            <tr><th>Date</th><th>Owed to</th><th>For</th><th>Status</th><th class="num">Amount</th></tr>
+            <th:block th:replace="~{fragments/layout :: ledgerBlock(${s.teacherPayables()})}"></th:block>
+            <th:block th:replace="~{fragments/layout :: ledgerBlock(${s.otherPayables()})}"></th:block>
+            <th:block th:replace="~{fragments/layout :: ledgerBlock(${s.refundsDue()})}"></th:block>
+            <tr class="total"><td colspan="4">Total liabilities</td><td class="num t-orange" th:text="${M.format(s.totalLiabilities())}"></td></tr>
+        </table>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="equity" hidden>
+        <h2>Equity <small class="muted">as of today</small></h2>
+        <table class="ledger">
+            <tr><td>Total assets</td><td class="num" th:text="${M.format(s.totalAssets())}"></td></tr>
+            <tr><td>Total liabilities</td><td class="num" th:text="'−' + ${M.format(s.totalLiabilities())}"></td></tr>
+            <tr class="total"><td>Equity (retained earnings)</td><td class="num" th:classappend="'t-' + ${s.equityColor()}" th:text="${M.format(s.equity())}"></td></tr>
+        </table>
+        <h2 style="margin-top:22px">Profit or loss <small class="muted" th:text="${p.label}"></small></h2>
+        <table class="ledger">
+            <tr><td>Net revenue</td><td class="num" th:text="${M.format(s.netRevenue())}"></td></tr>
+            <tr><td>Total expenses</td><td class="num" th:text="'−' + ${M.format(s.totalExpenses())}"></td></tr>
+            <tr class="total"><td>Profit for the period</td><td class="num" th:classappend="'t-' + ${s.profitColor()}" th:text="${M.format(s.profit())}"></td></tr>
+        </table>
+        <p class="muted">Equity is everything the school owns minus everything it owes. It equals the profit earned since the school started keeping its books here.</p>
+        <p><a class="muted" th:href="@{/admin/analytics/finance}">Cash-flow charts in Finance analytics &rarr;</a></p>
+    </section>
+</main></div></body></html>

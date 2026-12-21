@@ -100,6 +100,20 @@ public class Payment {
         return refundAmount == null ? getReceived() : refundAmount;
     }
 
+    /** Recognition date for accrual accounting: when the tuition falls due, or when it was paid if no due date. */
+    public LocalDate getAccrualDate() { return dueDate != null ? dueDate : paidOn != null ? paidOn : LocalDate.now(); }
+
+    /**
+     * Tuition revenue this payment earns (IFRS 15, billed when due). A refunded payment only earned what actually
+     * came in; the refund itself is booked separately as a reduction of revenue.
+     */
+    public BigDecimal getRecognizedRevenue() {
+        return status == PaymentStatus.REFUND_DUE || status == PaymentStatus.REFUNDED ? getReceived() : nz(amount);
+    }
+
+    /** When a refund reduces revenue: the day it went out, or today while it is still due. */
+    public LocalDate getRefundDate() { return refundedOn != null ? refundedOn : LocalDate.now(); }
+
     /** Status to show: pending payments past their due date show as overdue. */
     public PaymentStatus getDisplayStatus() { return isEffectivelyOverdue() ? PaymentStatus.OVERDUE : status; }
 

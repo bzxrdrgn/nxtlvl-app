@@ -34,12 +34,14 @@ public class DataSeeder implements ApplicationRunner {
     private final ExpenseRepository expenses;
     private final PasswordEncoder encoder;
     private final TransactionTemplate tx;
+    private final TeacherService teacherService;
 
     public DataSeeder(SeedProperties props, AppUserRepository users, CourseRepository courses,
                       EnrollmentRepository enrollments, GradeRepository grades, PaymentRepository payments,
                       AnnouncementRepository announcements, PasswordEncoder encoder,
                       PlatformTransactionManager txManager, LmsService lms, LeadRepository leads,
-                      ExpenseRepository expenses) {
+                      ExpenseRepository expenses, TeacherService teacherService) {
+        this.teacherService = teacherService;
         this.lms = lms;
         this.leads = leads;
         this.expenses = expenses;
@@ -61,6 +63,11 @@ public class DataSeeder implements ApplicationRunner {
         } catch (DataIntegrityViolationException e) {
             // Several app instances can start at once on a fresh database (as on Vercel); another one seeded it first.
             log.info("Database was seeded by another instance");
+        }
+        try {
+            teacherService.linkTeacherPay();
+        } catch (RuntimeException e) {
+            log.warn("Could not link teacher pay to teacher records: {}", e.getMessage());
         }
     }
 

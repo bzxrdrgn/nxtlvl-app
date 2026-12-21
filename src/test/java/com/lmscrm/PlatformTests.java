@@ -62,7 +62,7 @@ class PlatformTests {
         for (String url : List.of("/admin", "/admin/lms", "/admin/students", "/admin/courses",
                 "/admin/grades", "/admin/payments", "/admin/announcements", "/admin/account",
                 "/admin/students/new", "/admin/courses/new", "/admin/grades/new", "/admin/payments/new",
-                "/admin/leads", "/admin/leads/new", "/admin/expenses", "/admin/expenses/new", "/admin/submissions",
+                "/admin/leads", "/admin/leads/new", "/admin/teachers", "/admin/teachers/new", "/admin/finances", "/admin/expenses", "/admin/expenses/new", "/admin/submissions",
                 "/admin/analytics/finance", "/admin/analytics/finance?by=week", "/admin/analytics/finance?by=quarter&date=2026-02-10",
                 "/admin/analytics/finance?by=year", "/admin/analytics/performance", "/admin/analytics/performance?by=all",
                 "/admin/analytics/performance?by=week", "/admin/analytics/performance?by=quarter", "/admin/analytics/performance?by=year")) {

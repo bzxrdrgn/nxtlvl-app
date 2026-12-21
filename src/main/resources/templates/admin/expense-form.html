@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Expense')}"></head>
 <body><div class="shell">
-<nav th:replace="~{fragments/layout :: adminNav('expenses')}"></nav>
+<nav th:replace="~{fragments/layout :: adminNav('finances')}"></nav>
 <main class="main">
     <h1 th:text="${expense.id == null} ? 'Add expense' : 'Edit expense'"></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
@@ -11,7 +11,9 @@
         <div class="grid2">
             <div><label>Category</label><select name="category">
                 <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}" th:selected="${c == expense.category}"></option></select></div>
-            <div><label>Paid to (teacher, company…)</label><input name="payee" th:value="${expense.payee}"></div>
+            <div><label>Teacher (for teacher pay)</label><select name="teacherId"><option value="">None</option>
+                <option th:each="t : ${teachers}" th:value="${t.id}" th:text="${t.fullName}" th:selected="${expense.teacher != null and t.id == expense.teacher.id}"></option></select></div>
+            <div><label>Paid to (company, person…)</label><input name="payee" th:value="${expense.payee}" placeholder="Filled in from the teacher if empty"></div>
             <div><label>What for</label><input name="description" th:value="${expense.description}" placeholder="December lessons, office rent…"></div>
             <div><label>Course (optional)</label><select name="courseId"><option value="">None</option>
                 <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.title}" th:selected="${expense.course != null and c.id == expense.course.id}"></option></select></div>
