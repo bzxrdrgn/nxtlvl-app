@@ -89,10 +89,10 @@ public class StudentPortalController {
         String C = "Courses", A = "Assignments", G = "Grades";
         figs.add(Charts.Figure.of(C, "My courses", String.valueOf(ids.size()), "blue", "/student/courses"));
         long missing = todo.stream().filter(a -> a.item().isPastDue()).count();
-        figs.add(Charts.Figure.of(A, "To do", String.valueOf(todo.size() - missing), todo.size() - missing > 0 ? "yellow" : "green", "/student/assignments"));
-        figs.add(Charts.Figure.of(A, "Missing (past the due date)", String.valueOf(missing), missing > 0 ? "red" : "green", "/student/assignments"));
-        figs.add(Charts.Figure.of(A, "Handed in, waiting for a grade", String.valueOf(all.stream().filter(a -> a.grade() == null && a.submission() != null).count()), "blue", "/student/assignments"));
-        figs.add(Charts.Figure.of(A, "Graded", String.valueOf(all.stream().filter(a -> a.grade() != null).count()), "gray", "/student/assignments"));
+        figs.add(Charts.Figure.of(A, "To do", String.valueOf(todo.size() - missing), "gray", "/student/assignments"));
+        figs.add(Charts.Figure.of(A, "Missing (past the due date)", String.valueOf(missing), "red", "/student/assignments"));
+        figs.add(Charts.Figure.of(A, "Handed in, waiting for a grade", String.valueOf(all.stream().filter(a -> a.grade() == null && a.submission() != null).count()), "green", "/student/assignments"));
+        figs.add(Charts.Figure.of(A, "Graded", String.valueOf(all.stream().filter(a -> a.grade() != null).count()), "blue", "/student/assignments"));
         figs.add(Charts.Figure.of(G, "Average grade", summary.averageLabel(), summary.averageColor(), "/student/grades"));
         for (GradeBand band : GradeBand.values())
             figs.add(Charts.Figure.of(G, band.getLabel() + " grades", String.valueOf(myGrades.stream().filter(g -> g.getBand() == band).count()), band.getColor(), "/student/grades"));
