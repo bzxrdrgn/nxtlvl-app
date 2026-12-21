@@ -96,10 +96,3 @@ src/main/java/com/lmscrm/
 src/main/resources/templates/   Thymeleaf pages (admin/, student/, fragments/)
 ```
 
-## Ideas for next steps
-
-- Online payments (Stripe Checkout) so students can pay their balance from the portal.
-- Email notifications for new materials, grades and overdue payments.
-- Online quizzes and attendance.
-- Teacher role with access to only their own courses.
-- REST API (for a mobile app) alongside the web pages.
