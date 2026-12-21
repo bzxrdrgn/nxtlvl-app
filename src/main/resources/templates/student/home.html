@@ -73,7 +73,7 @@
         <div th:each="a : ${announcements}" style="margin-bottom:12px">
             <strong th:text="${a.title}"></strong><br>
             <small class="muted" th:text="(${a.course?.title} ?: 'Everyone') + ' · ' + ${#temporals.format(a.postedAt, 'd MMM')}"></small>
-            <div th:text="${a.body}"></div>
+            <th:block th:replace="~{fragments/layout :: rich(${a.bodyParts}, ${a.title})}"></th:block>
         </div>
     </section>
     <script th:src="@{/js/ribbon.js}" defer></script>

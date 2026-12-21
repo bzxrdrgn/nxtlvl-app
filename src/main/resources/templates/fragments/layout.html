@@ -8,6 +8,7 @@
     <link rel="apple-touch-icon" th:href="@{/img/apple-touch-icon.png}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/theme.js}"></script>
+    <script th:src="@{/js/embeds.js}" defer></script>
 </head>
 <body>
 
@@ -70,6 +71,27 @@
     <input type="text" name="courseKey" minlength="6" autocomplete="off">
     <small class="t-red" th:if="${keyError}" th:text="${keyError}"></small>
     <label th:if="${course.locked}"><input type="checkbox" name="removeKey" value="true"> Remove the key (teachers who already unlocked the course keep access)</label>
+</div>
+<!-- YouTube video: a thumbnail with a play button; js/embeds.js swaps in the player on click. -->
+<div th:fragment="yt(id, title)" class="video">
+    <button type="button" class="yt-play" th:attr="data-yt=${id},aria-label='Play video: ' + ${title}">
+        <img th:src="'https://i.ytimg.com/vi/' + ${id} + '/hqdefault.jpg'" alt="" loading="lazy">
+        <span class="yt-icon" aria-hidden="true"></span>
+    </button>
+</div>
+<!-- Teacher-written text: shown as text, with YouTube links in it embedded as videos. -->
+<th:block th:fragment="rich(parts, title)">
+    <th:block th:each="part : ${parts}">
+        <div class="pre" th:unless="${part.video}" th:text="${part.text()}"></div>
+        <th:block th:if="${part.video}"><div th:replace="~{fragments/layout :: yt(${part.youtubeId()}, ${title})}"></div></th:block>
+    </th:block>
+</th:block>
+<!-- PDF shown in the page with pdf.js (js/embeds.js), with the download link beside it. -->
+<div th:fragment="pdf(url, name)" class="pdfview" th:attr="data-src=${url},data-lib=@{/vendor/pdfjs/}">
+    <div class="pdf-bar"><span class="pdf-name" th:text="${name}"></span><span class="muted pdf-status">Loading PDF…</span>
+        <span class="right"><button type="button" class="btn sec sm pdf-full">Full screen</button>
+        <a class="btn sec sm" th:href="${url}">Download</a></span></div>
+    <div class="pdf-pages"></div>
 </div>
 <div th:fragment="flash">
     <div class="flash ok" th:if="${success}" th:text="${success}"></div>

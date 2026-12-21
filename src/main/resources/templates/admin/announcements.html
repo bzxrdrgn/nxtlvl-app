@@ -19,6 +19,6 @@
         <strong th:text="${a.title}"></strong>
         <small class="muted"> · <span th:text="${a.course?.title} ?: 'All students'"></span> · <span th:text="${#temporals.format(a.postedAt, 'd MMM yyyy HH:mm')}"></span></small>
         <form class="inline right" method="post" th:action="@{/admin/announcements/{id}/delete(id=${a.id})}"><button class="btn sec sm">Delete</button></form>
-        <p th:text="${a.body}" style="white-space:pre-line"></p>
+        <th:block th:replace="~{fragments/layout :: rich(${a.bodyParts}, ${a.title})}"></th:block>
     </div>
 </main></div></body></html>
