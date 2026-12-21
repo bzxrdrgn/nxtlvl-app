@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: teacherNav('home')}"></nav>
+<main class="main">
+    <h1>Welcome back, <span th:text="${me.fullName}"></span></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <div th:replace="~{fragments/layout :: ribbon(${tabs})}"></div>
+
+    <section class="card panel" role="tabpanel" data-panel="courses">
+        <p class="muted" th:if="${courses.isEmpty()}">You have no courses yet. An admin assigns courses to you.</p>
+        <div th:each="r : ${courses}" class="line">
+            <div><a th:href="@{/teacher/courses/{id}(id=${r.course().id})}" th:text="${r.course().title}"></a><br>
+                <small class="muted" th:text="${r.students()} + ' students · ' + ${r.sections()} + ' sections'"></small></div>
+            <span class="badge" th:classappend="${r.toGrade() > 0} ? 'c-yellow' : 'c-green'"
+                  th:text="${r.toGrade() > 0} ? ${r.toGrade()} + ' to grade' : 'All graded'"></span>
+        </div>
+        <a class="muted" th:href="@{/teacher/courses}">All my courses &rarr;</a>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="grade" hidden>
+        <p class="muted" th:if="${pending.isEmpty()}">Nothing waiting to be graded.</p>
+        <div th:each="s : ${pending}" class="line">
+            <div><a th:href="@{/teacher/items/{id}(id=${s.item.id})}" th:text="${s.item.title}"></a> · <span th:text="${s.student.fullName}"></span><br>
+                <small class="muted" th:text="${s.item.section.course.title}"></small></div>
+            <span class="badge" th:classappend="${s.late} ? 'c-yellow' : 'c-blue'"
+                  th:text="(${s.late} ? 'Late · ' : 'Handed in ') + ${#temporals.format(s.submittedAt, 'd MMM')}"></span>
+        </div>
+        <a class="muted" th:href="@{/teacher/submissions}">Grade hand-ins &rarr;</a>
+    </section>
+
+    <section class="card panel" role="tabpanel" data-panel="students" hidden>
+        <p class="muted" th:if="${students.isEmpty()}">No students are enrolled in your courses yet.</p>
+        <table th:unless="${students.isEmpty()}">
+            <tr><th>Student</th><th>Email</th><th>Courses</th></tr>
+            <tr th:each="r : ${students}">
+                <td th:text="${r.student().fullName}"></td>
+                <td th:text="${r.student().email}"></td>
+                <td><th:block th:each="c, st : ${r.courses()}"><a th:href="@{/teacher/courses/{id}(id=${c.id})}" th:text="${c.title}"></a><span th:unless="${st.last}">, </span></th:block></td>
+            </tr>
+        </table>
+    </section>
+</main></div></body></html>

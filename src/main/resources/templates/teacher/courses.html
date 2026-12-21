@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My courses')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: teacherNav('courses')}"></nav>
+<main class="main">
+    <h1>My courses</h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="card">
+        <p class="muted" th:if="${rows.isEmpty()}">You have no courses yet. An admin assigns courses to you.</p>
+        <table th:unless="${rows.isEmpty()}">
+            <tr><th>Course</th><th class="num">Students</th><th class="num">Sections</th><th>To grade</th><th>Visible to students</th></tr>
+            <tr th:each="r : ${rows}">
+                <td><a th:href="@{/teacher/courses/{id}(id=${r.course().id})}" th:text="${r.course().title}"></a></td>
+                <td class="num" th:text="${r.students()}"></td>
+                <td class="num" th:text="${r.sections()}"></td>
+                <td><span class="badge" th:classappend="${r.toGrade() > 0} ? 'c-yellow' : 'c-green'" th:text="${r.toGrade() > 0} ? ${r.toGrade()} + ' waiting' : 'All graded'"></span></td>
+                <td><span class="badge" th:classappend="${r.course().published} ? 'c-green' : 'c-gray'" th:text="${r.course().published} ? 'Visible' : 'Hidden'"></span></td>
+            </tr>
+        </table>
+    </div>
+</main></div></body></html>

@@ -44,6 +44,13 @@ public class SearchController {
             new Page("My grades", "/student/grades", "grades scores marks"),
             new Page("Profile", "/student/profile", "profile account password settings"));
 
+    private static final List<Page> TEACHER_PAGES = List.of(
+            new Page("Dashboard", "/teacher", "home overview dashboard"),
+            new Page("My courses", "/teacher/courses", "courses classes content sections videos"),
+            new Page("To grade", "/teacher/submissions", "grade hand-ins submissions homework queue"),
+            new Page("Profile", "/teacher/profile", "profile account password settings"));
+
+    private final com.lmscrm.service.CourseAccess access;
     private final AppUserRepository users;
     private final TeacherRepository teachers;
     private final CourseRepository courses;
@@ -58,7 +65,9 @@ public class SearchController {
     public SearchController(AppUserRepository users, TeacherRepository teachers, CourseRepository courses,
                             LeadRepository leads, PaymentRepository payments, ExpenseRepository expenses,
                             AnnouncementRepository announcements, ContentItemRepository items,
-                            EnrollmentRepository enrollments, GradeRepository grades) {
+                            EnrollmentRepository enrollments, GradeRepository grades,
+                            com.lmscrm.service.CourseAccess access) {
+        this.access = access;
         this.users = users;
         this.teachers = teachers;
         this.courses = courses;
@@ -122,7 +131,7 @@ public class SearchController {
                     .filter(a -> m.test(new String[]{a.getTitle(), a.getBody()}))
                     .map(a -> new Hit(a.getTitle(), a.getCourse() == null ? "Everyone" : a.getCourse().getTitle(), "/admin/announcements")).toList());
         }
-        return results(model, q, out, true);
+        return results(model, q, out, "admin");
     }
 
     @GetMapping("/student/search")
@@ -153,13 +162,42 @@ public class SearchController {
                     .filter(a -> m.test(new String[]{a.getTitle(), a.getBody()}))
                     .map(a -> new Hit(a.getTitle(), a.getCourse() == null ? "Everyone" : a.getCourse().getTitle(), "/student#announcements")).toList());
         }
-        return results(model, q, out, false);
+        return results(model, q, out, "student");
     }
 
-    private String results(Model model, String q, List<Group> groups, boolean admin) {
+    @GetMapping("/teacher/search")
+    public String teacher(@RequestParam(required = false) String q, Model model) {
+        List<Group> out = new ArrayList<>();
+        if (q != null && !q.isBlank()) {
+            var m = matcher(q);
+            List<Course> mine = access.myCourses();
+            add(out, "Pages", TEACHER_PAGES.stream().filter(p -> m.test(new String[]{p.title(), p.keywords()}))
+                    .map(p -> new Hit(p.title(), null, p.link())).toList());
+            add(out, "My courses", mine.stream().filter(c -> m.test(new String[]{c.getTitle(), c.getDescription()}))
+                    .map(c -> new Hit(c.getTitle(), null, "/teacher/courses/" + c.getId())).toList());
+            List<Hit> content = new ArrayList<>();
+            Map<Long, Hit> students = new LinkedHashMap<>();
+            for (Course c : mine) {
+                for (ContentItem i : items.findBySectionCourseIdOrderBySectionPositionAscPositionAscIdAsc(c.getId()))
+                    if (m.test(new String[]{i.getTitle(), i.getBody()}))
+                        content.add(new Hit(i.getTitle(), i.getType().getLabel() + " · " + c.getTitle(),
+                                i.isAssignment() ? "/teacher/items/" + i.getId()
+                                        : "/teacher/courses/" + c.getId() + "#section-" + i.getSection().getId()));
+                for (Enrollment e : enrollments.findByCourseIdOrderByStudentFullNameAsc(c.getId()))
+                    if (m.test(new String[]{e.getStudent().getFullName(), e.getStudent().getEmail()}))
+                        students.putIfAbsent(e.getStudent().getId(),
+                                new Hit(e.getStudent().getFullName(), c.getTitle(), "/teacher/courses/" + c.getId()));
+            }
+            add(out, "Course content", content);
+            add(out, "My students", new ArrayList<>(students.values()));
+        }
+        return results(model, q, out, "teacher");
+    }
+
+    private String results(Model model, String q, List<Group> groups, String side) {
         model.addAttribute("q", q);
         model.addAttribute("groups", groups);
-        model.addAttribute("admin", admin);
+        model.addAttribute("side", side);
         return "search";
     }
 }

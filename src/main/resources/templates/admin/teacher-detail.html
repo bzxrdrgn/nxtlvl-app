@@ -63,7 +63,45 @@
         </div>
     </section>
 
+    <section class="card panel" role="tabpanel" data-panel="signin" hidden>
+        <h2>Teacher portal sign-in</h2>
+        <th:block th:if="${t.account == null}">
+            <p class="muted">Create a sign-in so <span th:text="${t.fullName}"></span> can use the teacher portal: their own courses, content, assignments and grading. They don't see the CRM or finances.</p>
+            <form method="post" th:action="@{/admin/teachers/{id}/account(id=${t.id})}" style="max-width:460px">
+                <label>Sign-in email</label><input type="email" name="email" th:value="${t.email}" required autocomplete="off">
+                <label th:text="'Password (' + ${minPassword} + '+ characters)'">Password</label>
+                <input type="text" name="password" th:attr="minlength=${minPassword}" required autocomplete="new-password">
+                <p class="muted">Share the email and password with the teacher. They can change the password under Profile after signing in.</p>
+                <p><button class="btn">Create sign-in</button></p>
+            </form>
+        </th:block>
+        <th:block th:if="${t.account != null}">
+            <table class="figs">
+                <tr><td class="figbar"><span class="f-blue"></span></td><td>Sign-in email</td><td class="v" th:text="${t.account.email}"></td></tr>
+                <tr><td class="figbar"><span th:class="${t.account.enabled} ? 'f-green' : 'f-red'"></span></td><td>Status</td>
+                    <td class="v" th:classappend="${t.account.enabled} ? 't-green' : 't-red'" th:text="${t.account.enabled} ? 'Can sign in' : 'Blocked'"></td></tr>
+            </table>
+            <div class="cols2" style="margin-top:14px">
+                <form method="post" th:action="@{/admin/teachers/{id}/account/password(id=${t.id})}">
+                    <h2>Reset password</h2>
+                    <label th:text="'New password (' + ${minPassword} + '+ characters)'">New password</label>
+                    <input type="text" name="password" th:attr="minlength=${minPassword}" required autocomplete="new-password">
+                    <p><button class="btn sm">Set new password</button></p>
+                </form>
+                <div>
+                    <h2>Access</h2>
+                    <form class="inline" method="post" th:action="@{/admin/teachers/{id}/account/enabled(id=${t.id})}">
+                        <input type="hidden" name="enabled" th:value="${!t.account.enabled}">
+                        <button class="btn sec sm" th:text="${t.account.enabled} ? 'Block sign-in' : 'Allow sign-in'"></button></form>
+                    <form class="inline" method="post" th:action="@{/admin/teachers/{id}/account/delete(id=${t.id})}"
+                          onsubmit="return confirm('Remove this sign-in? The teacher, their courses and pay are kept.')">
+                        <button class="btn danger sm">Remove sign-in</button></form>
+                </div>
+            </div>
+        </th:block>
+    </section>
+
     <form method="post" th:action="@{/admin/teachers/{id}/delete(id=${t.id})}"
-          onsubmit="return confirm('Delete this teacher? Their courses and pay history are kept.')">
+          onsubmit="return confirm('Delete this teacher and their sign-in? Their courses and pay history are kept.')">
         <button class="btn danger sm">Delete teacher</button></form>
 </main></div></body></html>

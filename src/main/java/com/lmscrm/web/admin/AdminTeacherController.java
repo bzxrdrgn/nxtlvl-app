@@ -52,7 +52,11 @@ public class AdminTeacherController {
         model.addAttribute("tabs", List.of(
                 new Tab("profile", "Profile", t.getStatusLabel(), t.getColor()),
                 new Tab("pay", "Payments", Money.format(row.due()) + " due", row.dueColor()),
-                new Tab("courses", "Courses", row.courses().size() + (row.courses().size() == 1 ? " course" : " courses"), "blue")));
+                new Tab("courses", "Courses", row.courses().size() + (row.courses().size() == 1 ? " course" : " courses"), "blue"),
+                t.getAccount() == null ? new Tab("signin", "Sign-in", "No account", "gray")
+                        : t.getAccount().isEnabled() ? new Tab("signin", "Sign-in", "Can sign in", "green")
+                        : new Tab("signin", "Sign-in", "Blocked", "red")));
+        model.addAttribute("minPassword", TeacherService.MIN_PASSWORD);
         return "admin/teacher-detail";
     }
 
@@ -90,10 +94,50 @@ public class AdminTeacherController {
         return "redirect:/admin/teachers/" + t.getId();
     }
 
+    // ------------------------------------------------------------ sign-in for the teacher portal
+
+    private static String toSignIn(Long id) { return "redirect:/admin/teachers/" + id + "#signin"; }
+
+    @PostMapping("/{id}/account")
+    public String createAccount(@PathVariable Long id, @RequestParam String email, @RequestParam String password,
+                                RedirectAttributes ra) {
+        Teacher t = service.get(id);
+        String error = service.createAccount(t, email, password);
+        if (error != null) ra.addFlashAttribute("error", error);
+        else ra.addFlashAttribute("success", "Sign-in created. " + t.getFullName() + " can now sign in with "
+                + t.getAccount().getEmail() + " and the password you set.");
+        return toSignIn(id);
+    }
+
+    @PostMapping("/{id}/account/password")
+    public String resetPassword(@PathVariable Long id, @RequestParam String password, RedirectAttributes ra) {
+        Teacher t = service.get(id);
+        String error = service.resetPassword(t, password);
+        if (error != null) ra.addFlashAttribute("error", error);
+        else ra.addFlashAttribute("success", "Password changed. Give " + t.getFullName() + " the new password.");
+        return toSignIn(id);
+    }
+
+    @PostMapping("/{id}/account/enabled")
+    public String setEnabled(@PathVariable Long id, @RequestParam boolean enabled, RedirectAttributes ra) {
+        Teacher t = service.get(id);
+        service.setSignInEnabled(t, enabled);
+        ra.addFlashAttribute("success", enabled ? t.getFullName() + " can sign in again." : t.getFullName() + " can no longer sign in.");
+        return toSignIn(id);
+    }
+
+    @PostMapping("/{id}/account/delete")
+    public String removeAccount(@PathVariable Long id, RedirectAttributes ra) {
+        Teacher t = service.get(id);
+        service.removeAccount(t);
+        ra.addFlashAttribute("success", "Sign-in removed. The teacher, their courses and pay are kept.");
+        return toSignIn(id);
+    }
+
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
         service.delete(id);
-        ra.addFlashAttribute("success", "Teacher deleted. Their courses and pay history were kept.");
+        ra.addFlashAttribute("success", "Teacher deleted, with their sign-in. Their courses and pay history were kept.");
         return "redirect:/admin/teachers";
     }
 }
