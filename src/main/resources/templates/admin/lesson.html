@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${lesson.title})}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: lmsNav('courses')}"></nav>
+<main class="main">
+    <p class="muted"><a th:href="@{__${base}__/courses/{id}/lessons(id=${course.id})}" th:text="'← ' + ${course.title} + ' · Lessons'"></a></p>
+    <h1><span th:text="${lesson.title}"></span>
+        <span class="badge c-blue" th:text="${#temporals.format(lesson.date, 'EEE d MMM yyyy')} + (${lesson.timeLabel != ''} ? ' · ' + ${lesson.timeLabel} : '')"></span></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <p th:if="${lesson.location != null}">
+        <a th:if="${lesson.online}" th:href="${lesson.location}" target="_blank" rel="noopener" th:text="${lesson.location}"></a>
+        <span th:unless="${lesson.online}" th:text="${lesson.location}"></span></p>
+    <p class="muted pre" th:if="${lesson.notes}" th:text="${lesson.notes}"></p>
+
+    <form class="card" method="post" th:action="@{__${base}__/lessons/{id}/attendance(id=${lesson.id})}">
+        <h2>Attendance
+            <span class="muted" style="font-weight:400;font-size:14px" th:text="${summary.marked} + ' of ' + ${register.size()} + ' marked'"></span></h2>
+        <p class="muted" th:if="${register.isEmpty()}">Nobody is enrolled in this course yet.</p>
+        <table th:unless="${register.isEmpty()}" class="register">
+            <tr><th>Student</th><th>Mark</th><th>Note</th></tr>
+            <tr th:each="r : ${register}">
+                <td th:text="${r.student().fullName}"></td>
+                <td class="marks">
+                    <label th:each="st : ${statuses}" class="mark" th:classappend="'m-' + ${st.color}">
+                        <input type="radio" th:name="'status_' + ${r.student().id}" th:value="${st.name()}" th:checked="${r.status == st.name()}">
+                        <span th:text="${st.label}"></span></label>
+                    <label class="mark m-gray"><input type="radio" th:name="'status_' + ${r.student().id}" value="" th:checked="${r.status == null}"><span>Not marked</span></label>
+                </td>
+                <td><input th:name="'note_' + ${r.student().id}" th:value="${r.mark()?.note}" placeholder="Optional"></td>
+            </tr>
+        </table>
+        <p th:unless="${register.isEmpty()}"><button class="btn">Save attendance</button></p>
+    </form>
+    <form method="post" th:action="@{__${base}__/lessons/{id}/attendance/all-present(id=${lesson.id})}" th:unless="${register.isEmpty()}" style="margin:-8px 0 18px">
+        <button class="btn sec sm">Mark everyone not marked yet as present</button></form>
+
+    <details class="card">
+        <summary><strong>Edit lesson</strong></summary>
+        <form method="post" th:action="@{__${base}__/lessons/{id}/edit(id=${lesson.id})}">
+            <div class="grid2">
+                <div><label>Title</label><input name="title" th:value="${lesson.title}" required></div>
+                <div><label>Location or online link</label><input name="location" th:value="${lesson.location}"></div>
+                <div><label>Date</label><input type="date" name="date" th:value="${lesson.date}" required></div>
+                <div class="grid2" style="gap:12px">
+                    <div><label>Starts</label><input type="time" name="start" th:value="${lesson.startTime}"></div>
+                    <div><label>Ends</label><input type="time" name="end" th:value="${lesson.endTime}"></div>
+                </div>
+            </div>
+            <label>Notes</label><textarea name="notes" th:text="${lesson.notes}"></textarea>
+            <p><button class="btn sm">Save</button></p>
+        </form>
+        <form method="post" th:action="@{__${base}__/lessons/{id}/delete(id=${lesson.id})}"
+              onsubmit="return confirm('Delete this lesson and its attendance marks?')"><button class="btn danger sm">Delete lesson</button></form>
+    </details>
+</main></div></body></html>

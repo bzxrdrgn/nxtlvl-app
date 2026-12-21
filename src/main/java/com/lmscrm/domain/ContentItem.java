@@ -43,6 +43,9 @@ public class ContentItem {
     private LocalDate dueDate;
     private Double maxScore;
 
+    /** Assignments only: marks an exam (shown as "Exam" and on the calendar as an exam deadline). */
+    private Boolean exam;
+
     private Integer position = 0;
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -64,6 +67,12 @@ public class ContentItem {
     }
 
     public boolean isAssignment() { return type == ContentType.ASSIGNMENT; }
+
+    public boolean isExam() { return isAssignment() && Boolean.TRUE.equals(exam); }
+    public void setExam(boolean exam) { this.exam = exam; }
+
+    /** "Exam" for exams, otherwise the content type ("Assignment", "Video", ...). */
+    public String getKindLabel() { return isExam() ? "Exam" : type.getLabel(); }
 
     /** The text split into text and embedded YouTube videos (links pasted into the text). */
     public java.util.List<RichText.Part> getBodyParts() { return RichText.parts(body); }

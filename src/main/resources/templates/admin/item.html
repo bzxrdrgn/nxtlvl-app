@@ -5,7 +5,7 @@
 <nav th:replace="~{fragments/layout :: lmsNav('courses')}"></nav>
 <main class="main">
     <p class="muted"><a th:href="@{__${base}__/courses/{id}(id=${course.id})} + '#section-' + ${item.section.id}" th:text="${course.title} + ' · ' + ${item.section.title}"></a></p>
-    <h1><span class="kind" th:text="${item.type.label}"></span> <span th:text="${item.title}"></span></h1>
+    <h1><span class="kind" th:text="${item.kindLabel}"></span> <span th:text="${item.title}"></span></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="card">
         <p class="muted" th:if="${item.assignment}">Out of <strong th:text="${#numbers.formatDecimal(item.maxScoreOrDefault, 1, 0)}"></strong>

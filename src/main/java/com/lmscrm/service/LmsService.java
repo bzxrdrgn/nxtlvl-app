@@ -106,6 +106,12 @@ public class LmsService {
     @Transactional
     public ContentItem addItem(CourseSection section, ContentType type, String title, String body, String youtube,
                                FileUploads.Upload file, LocalDate dueDate, Double maxScore) {
+        return addItem(section, type, title, body, youtube, file, dueDate, maxScore, false);
+    }
+
+    @Transactional
+    public ContentItem addItem(CourseSection section, ContentType type, String title, String body, String youtube,
+                               FileUploads.Upload file, LocalDate dueDate, Double maxScore, boolean exam) {
         ContentItem it = new ContentItem();
         it.setSection(section);
         it.setType(type);
@@ -121,6 +127,7 @@ public class LmsService {
             }
             case ASSIGNMENT -> {
                 it.setYoutubeId(optionalYoutube(youtube));
+                it.setExam(exam);
                 it.setDueDate(dueDate);
                 it.setMaxScore(maxScore == null || maxScore <= 0 ? 100.0 : maxScore);
             }
@@ -147,6 +154,12 @@ public class LmsService {
 
     @Transactional
     public void updateItem(Long itemId, String title, String body, String youtube, LocalDate dueDate, Double maxScore) {
+        updateItem(itemId, title, body, youtube, dueDate, maxScore, null);
+    }
+
+    /** Saves an item; exam is only changed when given (assignments only). */
+    @Transactional
+    public void updateItem(Long itemId, String title, String body, String youtube, LocalDate dueDate, Double maxScore, Boolean exam) {
         ContentItem it = item(itemId);
         if (title != null && !title.isBlank()) it.setTitle(title.trim());
         it.setBody(body == null || body.isBlank() ? null : body.trim());
@@ -158,6 +171,7 @@ public class LmsService {
             it.setYoutubeId(optionalYoutube(youtube)); // an empty field removes the video
         }
         if (it.isAssignment()) {
+            if (exam != null) it.setExam(exam);
             it.setDueDate(dueDate);
             if (maxScore != null && maxScore > 0) it.setMaxScore(maxScore);
         }

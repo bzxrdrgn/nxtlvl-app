@@ -14,6 +14,8 @@ public class CourseService {
     private final MaterialRepository materials;
     private final EnrollmentRepository enrollments;
     private final GradeRepository grades;
+    private final AttendanceRepository attendance;
+    private final LessonRepository lessons;
     private final PaymentRepository payments;
     private final AnnouncementRepository announcements;
     private final StorageService storage;
@@ -23,7 +25,9 @@ public class CourseService {
 
     public CourseService(CourseRepository courses, MaterialRepository materials, EnrollmentRepository enrollments,
                          GradeRepository grades, PaymentRepository payments, AnnouncementRepository announcements,
-                         StorageService storage, LmsService lms, LeadRepository leads, ExpenseRepository expenses) {
+                         StorageService storage, LmsService lms, LeadRepository leads, ExpenseRepository expenses, AttendanceRepository attendance, LessonRepository lessons) {
+        this.attendance = attendance;
+        this.lessons = lessons;
         this.lms = lms;
         this.leads = leads;
         this.expenses = expenses;
@@ -51,6 +55,8 @@ public class CourseService {
     @Transactional
     public void delete(Long courseId) {
         Course c = get(courseId);
+        attendance.deleteByCourseId(courseId);
+        lessons.deleteByCourseId(courseId);
         lms.deleteCourseContent(courseId);
         materials.findByCourseIdOrderByUploadedAtDesc(courseId).forEach(m -> deleteMaterial(m.getId()));
         grades.deleteByCourseId(courseId);

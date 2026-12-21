@@ -16,6 +16,31 @@
         </div>
     </div>
 
+    <div class="card" id="lessons" th:unless="${upcomingLessons.isEmpty() and myAttendance.isEmpty()}">
+        <h2>Lessons <a class="btn sec sm right" th:href="@{/student/calendar(course=${course.id})}">Calendar</a></h2>
+        <div class="row">
+            <div>
+                <h3 class="muted" style="font-size:14px">Coming up</h3>
+                <p class="muted" th:if="${upcomingLessons.isEmpty()}">No lessons scheduled.</p>
+                <div class="line" th:each="l : ${upcomingLessons}">
+                    <div><strong th:text="${l.title}"></strong><br>
+                        <small class="muted" th:text="${#temporals.format(l.date, 'EEE d MMM')} + (${l.timeLabel != ''} ? ' · ' + ${l.timeLabel} : '')"></small>
+                        <th:block th:if="${l.location != null}"><br><a th:if="${l.online}" th:href="${l.location}" target="_blank" rel="noopener">Join online</a>
+                            <small th:unless="${l.online}" class="muted" th:text="${l.location}"></small></th:block></div>
+                </div>
+            </div>
+            <div>
+                <h3 class="muted" style="font-size:14px">My attendance
+                    <span class="badge" th:classappend="'c-' + ${attendanceSummary.color}" th:text="${attendanceSummary.rateLabel}"></span></h3>
+                <p class="muted" th:if="${myAttendance.isEmpty()}">No attendance taken yet.</p>
+                <div class="line" th:each="a : ${myAttendance}">
+                    <div><span th:text="${a.lesson.title}"></span><br><small class="muted" th:text="${#temporals.format(a.lesson.date, 'EEE d MMM')}"></small></div>
+                    <span class="badge" th:classappend="'c-' + ${a.status.color}" th:text="${a.status.label}"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="card" th:if="${outline.isEmpty() and looseMaterials.isEmpty()}"><p class="muted">Your teacher hasn't added any content yet.</p></div>
 
     <div class="section" th:each="sv : ${outline}" th:id="'section-' + ${sv.section().id}">
@@ -23,7 +48,7 @@
             <div class="muted" th:if="${sv.section().description}" th:text="${sv.section().description}"></div></div></header>
         <p class="muted" style="padding:0 16px" th:if="${sv.items().isEmpty()}">Coming soon.</p>
         <div class="item" th:each="it : ${sv.items()}" style="display:block">
-            <span class="kind" th:text="${it.type.label}"></span> <strong th:text="${it.title}"></strong>
+            <span class="kind" th:text="${it.kindLabel}"></span> <strong th:text="${it.title}"></strong>
             <th:block>
                 <th:block th:if="${it.youtubeId}"><div th:replace="~{fragments/layout :: yt(${it.youtubeId}, ${it.title})}"></div></th:block>
                 <div style="margin-top:4px" th:if="${it.body}"><th:block th:replace="~{fragments/layout :: rich(${it.bodyParts}, ${it.title})}"></th:block></div>

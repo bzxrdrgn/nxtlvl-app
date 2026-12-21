@@ -6,7 +6,8 @@
 <main class="main">
     <h1><span th:text="${course.title}"></span>
         <span class="badge" th:classappend="${course.published} ? 'c-green' : 'c-gray'" th:text="${course.published} ? 'Visible to students' : 'Hidden'"></span>
-        <a class="btn sec sm right" th:href="@{__${base}__/courses/{id}/edit(id=${course.id})}">Edit details</a></h1>
+        <span class="right"><a class="btn sm" th:href="@{__${base}__/courses/{id}/lessons(id=${course.id})}">Lessons &amp; attendance</a>
+        <a class="btn sec sm" th:href="@{__${base}__/courses/{id}/edit(id=${course.id})}">Edit details</a></span></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <p class="muted" th:text="${course.description}"></p>
     <p class="muted" th:if="${course.teacher}">Teacher: <a th:if="${base == '/admin'}" th:href="@{/admin/teachers/{id}(id=${course.teacher.id})}" th:text="${course.teacher.fullName}"></a><span th:unless="${base == '/admin'}" th:text="${course.teacher.fullName}"></span></p>
@@ -31,7 +32,7 @@
         </header>
         <div class="item" th:each="it, ist : ${sv.items()}">
             <div style="flex:1;min-width:0">
-                <span class="kind" th:text="${it.type.label}"></span>
+                <span class="kind" th:text="${it.kindLabel}"></span>
                 <strong th:text="${it.title}"></strong>
                 <span th:if="${it.assignment}" class="muted">
                     · out of <span th:text="${#numbers.formatDecimal(it.maxScoreOrDefault, 1, 0)}"></span>
@@ -50,6 +51,7 @@
                         <label th:text="${it.type.name() == 'VIDEO'} ? 'YouTube link' : 'YouTube video (optional, leave empty for none)'">YouTube link</label>
                         <input name="youtube" th:value="${it.watchUrl}" placeholder="https://www.youtube.com/watch?v=…">
                         <label th:text="${it.assignment} ? 'Instructions' : 'Text'">Text</label><textarea name="body" th:text="${it.body}"></textarea>
+                        <label th:if="${it.assignment}"><input type="checkbox" name="exam" value="true" th:checked="${it.exam}"> This is an exam</label>
                         <div class="grid2" th:if="${it.assignment}">
                             <div><label>Due date</label><input type="date" name="dueDate" th:value="${it.dueDate}"></div>
                             <div><label>Maximum score</label><input type="number" step="0.5" min="1" name="maxScore" th:value="${it.maxScoreOrDefault}"></div>
@@ -100,6 +102,7 @@
                     <label>Title</label><input name="title" placeholder="Homework 1" required>
                     <label>Instructions</label><textarea name="body" placeholder="Paste a YouTube link on its own line to show the video here."></textarea>
                     <label>YouTube video (optional)</label><input name="youtube" placeholder="https://www.youtube.com/watch?v=…">
+                    <label><input type="checkbox" name="exam" value="true"> This is an exam (shown as an exam deadline on the calendar)</label>
                     <div class="grid2">
                         <div><label>Due date (optional)</label><input type="date" name="dueDate"></div>
                         <div><label>Maximum score</label><input type="number" step="0.5" min="1" name="maxScore" value="100"></div>

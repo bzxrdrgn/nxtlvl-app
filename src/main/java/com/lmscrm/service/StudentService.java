@@ -13,6 +13,7 @@ public class StudentService {
     private final AppUserRepository users;
     private final EnrollmentRepository enrollments;
     private final GradeRepository grades;
+    private final AttendanceRepository attendance;
     private final PaymentRepository payments;
     private final ContactNoteRepository notes;
     private final PasswordEncoder encoder;
@@ -21,7 +22,8 @@ public class StudentService {
 
     public StudentService(AppUserRepository users, EnrollmentRepository enrollments, GradeRepository grades,
                           PaymentRepository payments, ContactNoteRepository notes, PasswordEncoder encoder,
-                          LmsService lms, LeadRepository leads) {
+                          LmsService lms, LeadRepository leads, AttendanceRepository attendance) {
+        this.attendance = attendance;
         this.lms = lms;
         this.leads = leads;
         this.users = users;
@@ -71,6 +73,7 @@ public class StudentService {
         for (var l : leads.findAll()) {
             if (l.getStudent() != null && l.getStudent().getId().equals(id)) l.setStudent(null);
         }
+        attendance.deleteByStudentId(id);
         grades.deleteByStudentId(id);
         payments.deleteByStudentId(id);
         enrollments.deleteByStudentId(id);

@@ -33,11 +33,13 @@ public class StudentPortalController {
     private final LmsService lms;
     private final FileUploads uploads;
     private final PasswordEncoder encoder;
+    private final LessonService lessons;
 
     public StudentPortalController(AppUserRepository users, EnrollmentRepository enrollments, MaterialRepository materials,
                                    GradeRepository grades, AnnouncementRepository announcements,
                                    SubmissionRepository submissions, StorageService storage, AnalyticsService analytics,
-                                   LmsService lms, FileUploads uploads, PasswordEncoder encoder) {
+                                   LmsService lms, FileUploads uploads, PasswordEncoder encoder, LessonService lessons) {
+        this.lessons = lessons;
         this.users = users;
         this.enrollments = enrollments;
         this.materials = materials;
@@ -141,6 +143,11 @@ public class StudentPortalController {
         model.addAttribute("looseMaterials", materials.findLooseByCourseId(courseId));
         model.addAttribute("announcements", announcements.findForCourses(List.of(courseId)).stream()
                 .filter(a -> a.getCourse() != null).toList());
+        java.time.LocalDate today = java.time.LocalDate.now();
+        model.addAttribute("upcomingLessons", lessons.lessonsOf(c).stream().filter(l -> !l.getDate().isBefore(today)).limit(6).toList());
+        List<Attendance> marks = lessons.marksOf(me, c);
+        model.addAttribute("myAttendance", marks);
+        model.addAttribute("attendanceSummary", LessonService.summarize(marks));
         return "student/course";
     }
 
