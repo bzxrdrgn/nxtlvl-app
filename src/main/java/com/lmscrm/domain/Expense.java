@@ -20,6 +20,10 @@ public class Expense {
     /** Who gets paid, e.g. the teacher's name. */
     private String payee;
 
+    /** For teacher pay: the teacher it goes to. */
+    @ManyToOne
+    private Teacher teacher;
+
     private String description;
 
     /** Optional: the course this cost belongs to (useful for teacher pay). */
@@ -52,6 +56,10 @@ public class Expense {
     public void setCategory(ExpenseCategory category) { this.category = category; }
     public String getPayee() { return payee; }
     public void setPayee(String payee) { this.payee = payee; }
+    public Teacher getTeacher() { return teacher; }
+    public void setTeacher(Teacher teacher) { this.teacher = teacher; }
+    /** Recognition date for accrual accounting: when it is owed, or when it was paid if no due date. */
+    public LocalDate getAccrualDate() { return dueDate != null ? dueDate : paidOn != null ? paidOn : createdAt != null ? createdAt.toLocalDate() : LocalDate.now(); }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
     public Course getCourse() { return course; }

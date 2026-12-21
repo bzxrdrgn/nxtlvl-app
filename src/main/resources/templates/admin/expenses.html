@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Expenses')}"></head>
 <body><div class="shell">
-<nav th:replace="~{fragments/layout :: adminNav('expenses')}"></nav>
+<nav th:replace="~{fragments/layout :: adminNav('finances')}"></nav>
 <main class="main">
     <h1>Expenses &amp; teacher pay
         <span class="right"><a class="btn sec" th:href="@{/admin/expenses/new(category=TEACHER)}">Add teacher payment</a>

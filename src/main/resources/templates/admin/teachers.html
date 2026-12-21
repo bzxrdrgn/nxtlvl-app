@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Teachers')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('teachers')}"></nav>
+<main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
+    <h1>Teachers <a class="btn sm right" th:href="@{/admin/teachers/new}">Add teacher</a></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="card">
+        <p class="muted" th:if="${rows.isEmpty()}">No teachers yet.</p>
+        <table th:unless="${rows.isEmpty()}">
+            <tr><th>Teacher</th><th>Teaches</th><th>Courses</th><th>Status</th><th class="num">Paid</th><th class="num">Due to them</th></tr>
+            <tr th:each="r : ${rows}">
+                <td><a th:href="@{/admin/teachers/{id}(id=${r.teacher().id})}" th:text="${r.teacher().fullName}"></a><br>
+                    <small class="muted" th:text="${r.teacher().email}"></small></td>
+                <td th:text="${r.teacher().subjects}"></td>
+                <td><span th:each="c, st : ${r.courses()}"><a th:href="@{/admin/courses/{id}(id=${c.id})}" th:text="${c.title}"></a><span th:unless="${st.last}">, </span></span></td>
+                <td><span class="badge" th:classappend="'c-' + ${r.teacher().color}" th:text="${r.teacher().statusLabel}"></span></td>
+                <td class="num t-green" th:text="${M.format(r.paid())}"></td>
+                <td class="num" th:classappend="'t-' + ${r.dueColor()}" th:text="${M.format(r.due())}"></td>
+            </tr>
+        </table>
+    </div>
+</main></div></body></html>

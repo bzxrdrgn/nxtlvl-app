@@ -7,17 +7,19 @@
     <link rel="icon" type="image/png" th:href="@{/img/favicon.png}">
     <link rel="apple-touch-icon" th:href="@{/img/apple-touch-icon.png}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/theme.js}"></script>
 </head>
 <body>
 
 <nav th:fragment="adminNav(active)" class="side">
     <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Admin</small></div>
+    <div th:replace="~{fragments/layout :: tools('/admin/search')}"></div>
     <div class="group">CRM</div>
     <a th:href="@{/admin}" th:classappend="${active == 'dash'} ? 'on'">CRM dashboard</a>
     <a th:href="@{/admin/students}" th:classappend="${active == 'students'} ? 'on'">Students</a>
+    <a th:href="@{/admin/teachers}" th:classappend="${active == 'teachers'} ? 'on'">Teachers</a>
     <a th:href="@{/admin/leads}" th:classappend="${active == 'leads'} ? 'on'">Sales leads</a>
-    <a th:href="@{/admin/payments}" th:classappend="${active == 'payments'} ? 'on'">Student payments</a>
-    <a th:href="@{/admin/expenses}" th:classappend="${active == 'expenses'} ? 'on'">Expenses &amp; teacher pay</a>
+    <a th:href="@{/admin/finances}" th:classappend="${active == 'finances'} ? 'on'">Finances</a>
     <a th:href="@{/admin/analytics/finance}" th:classappend="${active == 'finance'} ? 'on'">Finance analytics</a>
     <div class="group">LMS</div>
     <a th:href="@{/admin/lms}" th:classappend="${active == 'lmsdash'} ? 'on'">LMS dashboard</a>
@@ -35,6 +37,7 @@
 
 <nav th:fragment="studentNav(active)" class="side">
     <div class="logo"><img th:src="@{/img/logo-white.png}" alt="NXTLVL APP"><small>Learning portal</small></div>
+    <div th:replace="~{fragments/layout :: tools('/student/search')}"></div>
     <a th:href="@{/student}" th:classappend="${active == 'home'} ? 'on'">Dashboard</a>
     <a th:href="@{/student/courses}" th:classappend="${active == 'courses'} ? 'on'">My courses</a>
     <a th:href="@{/student/assignments}" th:classappend="${active == 'assignments'} ? 'on'">Assignments</a>
@@ -66,6 +69,19 @@
     <small class="muted" th:if="${p != null}" th:text="${p.rangeLabel}"></small>
 </div>
 
+<!-- Back / forward, search and the light / dark switch, at the top of the side menu. -->
+<div th:fragment="tools(searchUrl)" class="tools">
+    <div class="navbtns">
+        <button type="button" onclick="history.back()" title="Back" aria-label="Back">&larr;</button>
+        <button type="button" onclick="history.forward()" title="Forward" aria-label="Forward">&rarr;</button>
+        <button type="button" class="theme" data-theme-toggle title="Switch light / dark mode" aria-label="Switch light or dark mode">
+            <span class="if-light">&#9790;</span><span class="if-dark">&#9788;</span></button>
+    </div>
+    <form th:action="@{${searchUrl}}" method="get" role="search">
+        <input type="search" name="q" placeholder="Search (press /)" aria-label="Search" th:value="${q}" autocomplete="off">
+    </form>
+</div>
+
 <!-- Ribbon of tabs; each tab opens the panel with the same data-panel key (static/js/ribbon.js). -->
 <div th:fragment="ribbon(tabs)" class="ribbon" role="tablist" aria-label="Dashboard sections">
     <button type="button" role="tab" th:each="t, st : ${tabs}" th:attr="data-tab=${t.key()},aria-selected=${st.first}">
@@ -85,6 +101,20 @@
         <td class="v" th:classappend="'t-' + ${f.color()}" th:text="${f.value()}"></td>
     </tr>
 </table>
+
+<!-- A ledger block: subtotal row, then its lines (admin/finances). -->
+    <th:block th:fragment="ledgerBlock(b)">
+        <tr class="sub"><td colspan="4"><strong th:text="${b.label()}"></strong></td>
+            <td class="num" th:classappend="'t-' + ${b.color()}"><strong th:text="${T(com.lmscrm.service.Charts.Money).format(b.total())}"></strong></td></tr>
+        <tr th:if="${b.entries().isEmpty()}"><td colspan="5" class="muted">None.</td></tr>
+        <tr th:each="e : ${b.entries()}">
+            <td th:text="${e.date() != null} ? ${#temporals.format(e.date(), 'd MMM yyyy')} : ''"></td>
+            <td><a th:href="@{${e.link()}}" th:text="${e.party()}"></a></td>
+            <td th:text="${e.detail()}"></td>
+            <td><span class="badge" th:classappend="'c-' + ${e.color()}" th:text="${e.status()}"></span></td>
+            <td class="num" th:text="${T(com.lmscrm.service.Charts.Money).format(e.amount())}"></td>
+        </tr>
+    </th:block>
 
 <!-- Key figures as a list, with group filter chips and a search box (static/js/figures.js). -->
 <div th:fragment="figures(list, groups)" class="card figlist">

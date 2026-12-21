@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Teacher')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('teachers')}"></nav>
+<main class="main">
+    <h1 th:text="${teacher.id == null} ? 'Add teacher' : 'Edit teacher'"></h1>
+    <div class="flash err" th:if="${error}" th:text="${error}"></div>
+    <form class="card" th:action="@{/admin/teachers/save}" method="post">
+        <input type="hidden" name="id" th:value="${teacher.id}">
+        <div class="grid2">
+            <div><label>Full name</label><input name="fullName" th:value="${teacher.fullName}" required></div>
+            <div><label>Teaches</label><input name="subjects" th:value="${teacher.subjects}" placeholder="Java, Spring, SQL…"></div>
+            <div><label>Email</label><input type="email" name="email" th:value="${teacher.email}"></div>
+            <div><label>Phone</label><input name="phone" th:value="${teacher.phone}"></div>
+        </div>
+        <label>Notes</label><textarea name="notes" th:text="${teacher.notes}"></textarea>
+        <label th:if="${teacher.id != null}"><input type="checkbox" name="active" value="true" th:checked="${teacher.active}"> Active</label>
+        <p><button class="btn">Save</button> <a class="btn sec" th:href="${teacher.id == null} ? @{/admin/teachers} : @{/admin/teachers/{id}(id=${teacher.id})}">Cancel</a></p>
+    </form>
+</main></div></body></html>

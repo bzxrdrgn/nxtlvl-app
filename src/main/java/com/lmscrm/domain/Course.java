@@ -23,6 +23,11 @@ public class Course {
     private BigDecimal price = BigDecimal.ZERO;
 
     private boolean published = true;
+
+    /** Who teaches it (optional). */
+    @ManyToOne
+    private Teacher teacher;
+
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public Long getId() { return id; }
@@ -33,6 +38,8 @@ public class Course {
     public void setDescription(String description) { this.description = description; }
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
+    public Teacher getTeacher() { return teacher; }
+    public void setTeacher(Teacher teacher) { this.teacher = teacher; }
     public boolean isPublished() { return published; }
     public void setPublished(boolean published) { this.published = published; }
     public LocalDateTime getCreatedAt() { return createdAt; }

@@ -9,6 +9,7 @@
         <a class="btn sec sm right" th:href="@{/admin/courses/{id}/edit(id=${course.id})}">Edit details</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <p class="muted" th:text="${course.description}"></p>
+    <p class="muted" th:if="${course.teacher}">Teacher: <a th:href="@{/admin/teachers/{id}(id=${course.teacher.id})}" th:text="${course.teacher.fullName}"></a></p>
 
     <p class="muted" th:if="${outline.isEmpty()}">Start by adding a section (a week, module or chapter), then add videos, files, readings and assignments to it.</p>
 

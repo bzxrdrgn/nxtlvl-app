@@ -27,11 +27,13 @@ public class AdminCourseController {
     private final AnnouncementRepository announcements;
     private final CourseSectionRepository sections;
     private final StorageService storage;
+    private final TeacherRepository teachers;
 
     public AdminCourseController(CourseRepository courses, CourseService courseService, LmsService lms,
                                  MaterialRepository materials, EnrollmentRepository enrollments,
                                  AnnouncementRepository announcements, CourseSectionRepository sections,
-                                 StorageService storage) {
+                                 StorageService storage, TeacherRepository teachers) {
+        this.teachers = teachers;
         this.courses = courses;
         this.courseService = courseService;
         this.lms = lms;
@@ -41,6 +43,9 @@ public class AdminCourseController {
         this.sections = sections;
         this.storage = storage;
     }
+
+    @ModelAttribute("teachers")
+    public java.util.List<Teacher> teachers() { return teachers.findAllByOrderByFullNameAsc(); }
 
     @GetMapping
     public String list(Model model) {
@@ -66,13 +71,15 @@ public class AdminCourseController {
     }
 
     @PostMapping("/save")
-    public String save(@Valid @ModelAttribute("course") Course form, BindingResult result, RedirectAttributes ra) {
+    public String save(@Valid @ModelAttribute("course") Course form, BindingResult result,
+                       @RequestParam(required = false) Long teacherId, RedirectAttributes ra) {
         if (result.hasErrors()) return "admin/course-form";
         Course c = form.getId() == null ? new Course() : courseService.get(form.getId());
         c.setTitle(form.getTitle());
         c.setDescription(form.getDescription());
         c.setPrice(form.getPrice());
         c.setPublished(form.isPublished());
+        c.setTeacher(teacherId == null ? null : teachers.findById(teacherId).orElse(null));
         c = courses.save(c);
         ra.addFlashAttribute("success", "Course saved.");
         return "redirect:/admin/courses/" + c.getId();

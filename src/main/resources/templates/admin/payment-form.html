@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Payment')}"></head>
 <body><div class="shell">
-<nav th:replace="~{fragments/layout :: adminNav('payments')}"></nav>
+<nav th:replace="~{fragments/layout :: adminNav('finances')}"></nav>
 <main class="main">
     <h1 th:text="${payment.id == null} ? 'Record payment' : 'Edit payment'"></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>

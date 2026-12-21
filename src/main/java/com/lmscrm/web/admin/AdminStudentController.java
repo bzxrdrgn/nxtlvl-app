@@ -119,7 +119,19 @@ public class AdminStudentController {
         model.addAttribute("summary", analytics.summarize(s));
         model.addAttribute("enrollments", enrolled);
         model.addAttribute("grades", grades.findByStudentIdOrderByGradedOnDesc(id));
-        model.addAttribute("payments", payments.findByStudentIdOrderByDueDateDesc(id));
+        List<Payment> pays = payments.findByStudentIdOrderByDueDateDesc(id);
+        StudentSummary sum = analytics.summarize(s);
+        model.addAttribute("paymentsDue", pays.stream().filter(p -> p.getBalanceDue().signum() > 0).toList());
+        model.addAttribute("paymentsDone", pays.stream().filter(p -> p.getBalanceDue().signum() == 0).toList());
+        java.math.BigDecimal refunds = pays.stream().map(Payment::getRefundTotal).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        model.addAttribute("refunds", refunds);
+        model.addAttribute("tabs", List.of(
+                new com.lmscrm.service.Charts.Tab("profile", "Profile", s.getStatus() == null ? "–" : s.getStatus().getLabel(),
+                        s.getStatus() == null ? "gray" : s.getStatus().getColor()),
+                new com.lmscrm.service.Charts.Tab("finances", "Finances",
+                        com.lmscrm.service.Charts.Money.format(sum.outstanding()) + " due", sum.outstanding().signum() > 0 ? "red" : "green"),
+                new com.lmscrm.service.Charts.Tab("study", "Study", sum.averageLabel() + " average", sum.averageColor()),
+                new com.lmscrm.service.Charts.Tab("notes", "Contact log", notes.findByStudentIdOrderByCreatedAtDesc(id).size() + " notes", "gray")));
         model.addAttribute("notes", notes.findByStudentIdOrderByCreatedAtDesc(id));
         java.util.Set<Long> courseIds = new java.util.HashSet<>(enrolled.stream().map(e -> e.getCourse().getId()).toList());
         model.addAttribute("assignments", lms.assignmentsFor(s, courseIds));
