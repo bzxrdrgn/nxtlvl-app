@@ -4,6 +4,7 @@ import com.lmscrm.config.SeedProperties;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import com.lmscrm.domain.*;
 import com.lmscrm.repository.*;
@@ -114,6 +115,11 @@ public class DataSeeder implements ApplicationRunner {
         Course java = course("Java Fundamentals", "Variables, control flow, OOP and collections.", "299");
         Course spring = course("Spring Boot in Practice", "Build REST APIs and web apps with Spring Boot.", "449");
         Course sql = course("SQL for Analysts", "Queries, joins, aggregation and reporting.", "199");
+        // Sold online with Finik QR (prices in som).
+        java.setOnlinePrice(new BigDecimal("26000"));
+        spring.setOnlinePrice(new BigDecimal("39000"));
+        sql.setOnlinePrice(new BigDecimal("17500"));
+        courses.saveAll(List.of(java, spring, sql));
 
         AppUser alice = student("Alice Johnson", "alice@student.local", StudentStatus.ACTIVE);
         AppUser bob = student("Bob Martinez", "bob@student.local", StudentStatus.ACTIVE);

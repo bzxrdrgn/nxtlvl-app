@@ -212,3 +212,8 @@ button{color:inherit}
 .secnav{display:flex;justify-content:space-between;gap:12px;margin:18px 0}
 .secnav .btn{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 a.secrow{color:inherit;font-weight:inherit}a.secrow:hover{text-decoration:none}a.secrow:hover strong{text-decoration:underline}
+/* course catalog */
+.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:16px}
+.catalog .card{margin:0;display:flex;flex-direction:column}
+.catalog .buy{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px}
+.catalog .price{font-size:20px}

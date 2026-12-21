@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Payment')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: studentNav('catalog')}"></nav>
+<main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Payment')}"></nav>
+    <h1><span th:text="${op.course.title}"></span>
+        <span class="badge" th:classappend="'c-' + ${op.status.color}" th:text="${op.status.label}"></span></h1>
+    <div class="card">
+        <p><strong th:text="${#numbers.formatDecimal(op.amount, 1, 'WHITESPACE', 0, 'POINT')} + ' som'"></strong>
+            <span class="muted" th:text="' · started ' + ${#temporals.format(op.createdAt, 'd MMM yyyy HH:mm')}"></span></p>
+        <th:block th:if="${op.paid}">
+            <p>Payment received. The course is now in your courses.</p>
+            <p><a class="btn" th:href="@{/student/courses/{id}(id=${op.course.id})}">Open the course &rarr;</a></p>
+        </th:block>
+        <th:block th:if="${op.status.name() == 'STARTED'}">
+            <p>We're waiting for Finik to confirm the payment. This usually takes a few seconds, and this page checks again by itself.</p>
+            <p class="muted">Haven't paid yet? <a th:if="${op.paymentUrl}" th:href="${op.paymentUrl}">Open the Finik payment page</a></p>
+            <script>setTimeout(function () { location.reload(); }, 5000);</script>
+        </th:block>
+        <p th:if="${op.error}" class="muted" th:text="${op.error}"></p>
+        <p th:if="${op.status.name() == 'FAILED'}"><a class="btn sec" th:href="@{/student/catalog}">Back to the catalog</a></p>
+    </div>
+</main></div></body></html>

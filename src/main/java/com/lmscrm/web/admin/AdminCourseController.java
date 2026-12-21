@@ -29,11 +29,14 @@ public class AdminCourseController {
     private final StorageService storage;
     private final TeacherRepository teachers;
     private final CourseKeys keys;
+    private final com.lmscrm.finik.FinikService finik;
 
     public AdminCourseController(CourseRepository courses, CourseService courseService, LmsService lms,
                                  MaterialRepository materials, EnrollmentRepository enrollments,
                                  AnnouncementRepository announcements, CourseSectionRepository sections,
-                                 StorageService storage, TeacherRepository teachers, CourseKeys keys) {
+                                 StorageService storage, TeacherRepository teachers, CourseKeys keys,
+                                 com.lmscrm.finik.FinikService finik) {
+        this.finik = finik;
         this.keys = keys;
         this.teachers = teachers;
         this.courses = courses;
@@ -59,6 +62,9 @@ public class AdminCourseController {
         model.addAttribute("rows", rows);
         return "admin/courses";
     }
+
+    @ModelAttribute("finikEnabled")
+    public boolean finikEnabled() { return finik.isEnabled(); }
 
     @GetMapping("/new")
     public String createForm(Model model) {
@@ -87,6 +93,7 @@ public class AdminCourseController {
         c.setTitle(form.getTitle());
         c.setDescription(form.getDescription());
         c.setPrice(form.getPrice());
+        c.setOnlinePrice(form.getOnlinePrice() == null || form.getOnlinePrice().signum() <= 0 ? null : form.getOnlinePrice());
         c.setPublished(form.isPublished());
         c.setTeacher(teacherId == null ? null : teachers.findById(teacherId).orElse(null));
         c = courses.save(c);

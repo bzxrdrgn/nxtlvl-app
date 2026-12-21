@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Course catalog')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: studentNav('catalog')}"></nav>
+<main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Course catalog')}"></nav>
+    <h1>Course catalog</h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <p class="muted">Buy a course and pay with Finik QR: scan the code in your banking app. You get access as soon as the payment arrives.</p>
+    <div class="card" th:unless="${enabled}"><p class="muted">Online payment isn't available yet. Please contact the school to join a course.</p></div>
+    <div class="card" th:if="${courses.isEmpty()}"><p class="muted">No courses are on sale right now.</p></div>
+
+    <div class="catalog">
+        <div class="card" th:each="c : ${courses}">
+            <h2 th:text="${c.title}"></h2>
+            <p class="muted" th:if="${c.description}" th:text="${c.description}"></p>
+            <p class="muted" th:if="${c.teacher}" th:text="'Teacher: ' + ${c.teacher.fullName}"></p>
+            <div class="buy">
+                <strong class="price" th:text="${#numbers.formatDecimal(c.onlinePrice, 1, 'WHITESPACE', 0, 'POINT')} + ' som'"></strong>
+                <a th:if="${mine.contains(c.id)}" class="btn sec" th:href="@{/student/courses/{id}(id=${c.id})}">You have access &rarr;</a>
+                <form th:unless="${mine.contains(c.id)}" method="post" th:action="@{/student/courses/{id}/buy(id=${c.id})}">
+                    <button class="btn" th:disabled="${!enabled}">Pay with Finik QR</button></form>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" th:unless="${payments.isEmpty()}">
+        <h2>My online payments</h2>
+        <div class="line" th:each="p : ${payments}">
+            <div><a th:href="@{/student/payments/{id}(id=${p.id})}" th:text="${p.course.title}"></a><br>
+                <small class="muted" th:text="${#temporals.format(p.createdAt, 'd MMM yyyy HH:mm')} + ' · ' + ${#numbers.formatDecimal(p.amount, 1, 'WHITESPACE', 0, 'POINT')} + ' som'"></small></div>
+            <span class="badge" th:classappend="'c-' + ${p.status.color}" th:text="${p.status.label}"></span>
+        </div>
+    </div>
+</main></div></body></html>

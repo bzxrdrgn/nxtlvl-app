@@ -87,6 +87,41 @@ git switch -c my-idea
 git push -u origin my-idea      # Vercel posts a preview link; merge into main when happy
 ```
 
+## Online payments with Finik (QR)
+
+Students buy access to a course at **Course catalog**, pay by scanning a Finik QR code in their banking app, and are
+enrolled automatically once Finik confirms the payment. Each paid order is also recorded under CRM > Payments
+(currency KGS, method "Finik QR", reference = Finik transaction id). Finik's guide: https://www.finik.kg/en/documentation/web-sdk/
+
+1. **Make a key pair** (on your laptop, keep `finik_private.pem` secret):
+   ```
+   openssl genrsa -out finik_private.pem 2048
+   openssl rsa -in finik_private.pem -pubout -out finik_public.pem
+   ```
+2. **Create the API key in Finik**: in your Finik business account go to API clients > Create
+   (https://www.finik.kg/admin/api-clients/create-api-client/), client type **Web client**, upload `finik_public.pem`.
+   Note the **API key** and your **account id** (the Finik account that receives the money).
+3. **Get Finik's public key** from the docs, *Reference > Public keys* (use the Production one; Beta for testing).
+4. **Add these in Vercel** (Project > Settings > Environment Variables), then redeploy:
+
+   | Name | Value |
+   | --- | --- |
+   | `FINIK_API_KEY` | the API key from step 2 |
+   | `FINIK_ACCOUNT_ID` | your Finik account id |
+   | `FINIK_PRIVATE_KEY` | the whole contents of `finik_private.pem` |
+   | `FINIK_PUBLIC_KEY` | Finik's public key from step 3 (whole PEM) |
+   | `FINIK_ENV` | `prod` (or `beta` to test with Finik's test system) |
+   | `FINIK_MERCHANT_NAME` | optional, name shown on the payment page (default NXTLVL APP) |
+   | `APP_BASE_URL` | optional, e.g. `https://nxtlvl-app-ashy.vercel.app` |
+
+5. **Put courses on sale**: Admin > Courses > course > Edit details > *Online price in som*. Courses without it are not
+   sold online.
+
+How it is kept safe: a course is unlocked only when Finik's webhook (`/finik/webhook`) arrives with a valid Finik
+signature, a timestamp less than 5 minutes old and at least the course price. The page students return to after
+paying never unlocks anything by itself. Until `FINIK_PUBLIC_KEY` is set, webhooks are answered with an error, so
+Finik keeps retrying and no payment is lost.
+
 ## Good to know
 
 - After about 5 minutes without visitors Vercel pauses the app; the next visit takes a few seconds while Java starts.

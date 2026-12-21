@@ -22,10 +22,13 @@ public class CourseService {
     private final LmsService lms;
     private final LeadRepository leads;
     private final ExpenseRepository expenses;
+    private final OnlinePaymentRepository onlinePayments;
 
     public CourseService(CourseRepository courses, MaterialRepository materials, EnrollmentRepository enrollments,
                          GradeRepository grades, PaymentRepository payments, AnnouncementRepository announcements,
-                         StorageService storage, LmsService lms, LeadRepository leads, ExpenseRepository expenses, AttendanceRepository attendance, LessonRepository lessons) {
+                         StorageService storage, LmsService lms, LeadRepository leads, ExpenseRepository expenses, AttendanceRepository attendance, LessonRepository lessons,
+                         OnlinePaymentRepository onlinePayments) {
+        this.onlinePayments = onlinePayments;
         this.attendance = attendance;
         this.lessons = lessons;
         this.lms = lms;
@@ -61,6 +64,7 @@ public class CourseService {
         materials.findByCourseIdOrderByUploadedAtDesc(courseId).forEach(m -> deleteMaterial(m.getId()));
         grades.deleteByCourseId(courseId);
         enrollments.deleteByCourseId(courseId);
+        onlinePayments.deleteByCourseId(courseId);
         announcements.deleteByCourseId(courseId);
         // Keep payment history but detach it from the deleted course.
         for (Payment p : payments.findAll()) {

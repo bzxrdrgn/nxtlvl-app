@@ -21,7 +21,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/css/**", "/img/**", "/js/**", "/vendor/**", "/login", "/error").permitAll()
+                .requestMatchers("/css/**", "/img/**", "/js/**", "/vendor/**", "/login", "/error", "/finik/webhook").permitAll()
                 .requestMatchers("/admin/**", "/h2-console/**").hasRole("ADMIN")
                 .requestMatchers("/student/**").hasRole("STUDENT")
                 .requestMatchers("/teacher/**").hasRole("TEACHER")
@@ -32,7 +32,7 @@ public class SecurityConfig {
                 .permitAll())
             .logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll())
             // H2 console (dev only) needs frames and no CSRF on its own paths.
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**", "/finik/webhook"))
             .headers(h -> h.frameOptions(f -> f.sameOrigin()));
         return http.build();
     }

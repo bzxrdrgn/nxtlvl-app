@@ -41,6 +41,7 @@ public class SearchController {
     private static final List<Page> STUDENT_PAGES = List.of(
             new Page("Dashboard", "/student", "home overview dashboard"),
             new Page("My courses", "/student/courses", "courses classes"),
+            new Page("Course catalog", "/student/catalog", "buy courses pay payment finik qr catalog shop"),
             new Page("Calendar", "/student/calendar", "calendar schedule lessons timetable deadlines exams"),
             new Page("Assignments", "/student/assignments", "assignments homework hand-in to do"),
             new Page("My grades", "/student/grades", "grades scores marks"),
