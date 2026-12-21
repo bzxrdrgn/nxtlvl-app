@@ -4,7 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: studentNav('courses')}"></nav>
 <main class="main">
-    <p class="muted"><a th:href="@{/student/courses}">&larr; My courses</a></p>
+    <nav th:replace="~{fragments/layout :: crumbs(${course.title})}"></nav>
     <h1 th:text="${course.title}"></h1>
     <p class="muted" th:text="${course.description}"></p>
     <p class="muted" style="font-size:14px">Homework for this course is on the <a th:href="@{/student/assignments}">Assignments</a> page.</p>
@@ -43,22 +43,17 @@
 
     <div class="card" th:if="${outline.isEmpty() and looseMaterials.isEmpty()}"><p class="muted">Your teacher hasn't added any content yet.</p></div>
 
-    <div class="section" th:each="sv : ${outline}" th:id="'section-' + ${sv.section().id}">
-        <header><div><h2 th:text="${sv.section().title}"></h2>
-            <div class="muted" th:if="${sv.section().description}" th:text="${sv.section().description}"></div></div></header>
-        <p class="muted" style="padding:0 16px" th:if="${sv.items().isEmpty()}">Coming soon.</p>
-        <div class="item" th:each="it : ${sv.items()}" style="display:block">
-            <span class="kind" th:text="${it.kindLabel}"></span> <strong th:text="${it.title}"></strong>
-            <th:block>
-                <th:block th:if="${it.youtubeId}"><div th:replace="~{fragments/layout :: yt(${it.youtubeId}, ${it.title})}"></div></th:block>
-                <div style="margin-top:4px" th:if="${it.body}"><th:block th:replace="~{fragments/layout :: rich(${it.bodyParts}, ${it.title})}"></th:block></div>
-                <th:block th:if="${it.material}">
-                    <th:block th:if="${it.material.pdf}"><div th:replace="~{fragments/layout :: pdf(@{/student/materials/{id}/download(id=${it.material.id})}, ${it.material.originalFileName})}"></div></th:block>
-                    <div th:unless="${it.material.pdf}" style="margin-top:6px"><a class="btn sm" th:href="@{/student/materials/{id}/download(id=${it.material.id})}">Download</a>
-                        <small class="muted" th:text="${it.material.originalFileName} + ' · ' + ${it.material.readableSize}"></small></div>
-                </th:block>
-            </th:block>
-        </div>
+    <div class="card" th:unless="${outline.isEmpty()}">
+        <h2>Sections</h2>
+        <a class="secrow" th:each="sv, st : ${outline}" th:href="@{/student/sections/{id}(id=${sv.section().id})}">
+            <span class="secnum" th:text="${st.count}"></span>
+            <div style="flex:1;min-width:0">
+                <strong th:text="${sv.section().title}"></strong>
+                <div class="muted" th:if="${sv.section().description}" th:text="${sv.section().description}"></div>
+                <div><small class="muted" th:text="${sv.summary()}"></small></div>
+            </div>
+            <span class="muted">&rarr;</span>
+        </a>
     </div>
 
     <div class="card" th:unless="${looseMaterials.isEmpty()}">

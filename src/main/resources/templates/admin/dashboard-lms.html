@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('lmsdash')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('LMS dashboard')}"></nav>
     <h1>LMS dashboard</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div th:replace="~{fragments/layout :: ribbon(${tabs})}"></div>

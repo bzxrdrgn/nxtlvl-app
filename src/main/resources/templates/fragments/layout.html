@@ -96,6 +96,15 @@
         <a class="btn sec sm" th:href="${url}">Download</a></span></div>
     <div class="pdf-pages"></div>
 </div>
+<nav th:fragment="crumbs(leaf)" class="crumbs" aria-label="Breadcrumb" th:if="${crumbs != null and !crumbs.isEmpty()}">
+    <th:block th:each="c : ${crumbs}"><a th:href="@{${c.url}}" th:text="${c.label}"></a><span class="sep" aria-hidden="true">&rsaquo;</span></th:block>
+    <span aria-current="page" th:text="${leaf}"></span>
+</nav>
+<div th:fragment="secnav(sp, side)" class="secnav">
+    <a th:if="${sp.previous() != null}" class="btn sec" th:href="@{__${side}__/sections/{id}(id=${sp.previous().id})}">&larr; <span th:text="${sp.previous().title}"></span></a>
+    <span th:unless="${sp.previous() != null}"></span>
+    <a th:if="${sp.next() != null}" class="btn sec" th:href="@{__${side}__/sections/{id}(id=${sp.next().id})}"><span th:text="${sp.next().title}"></span> &rarr;</a>
+</div>
 <div th:fragment="flash">
     <div class="flash ok" th:if="${success}" th:text="${success}"></div>
     <div class="flash err" th:if="${error}" th:text="${error}"></div>

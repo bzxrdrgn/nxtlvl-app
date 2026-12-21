@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Account')}"></nav>
     <h1>Account</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="card" method="post" th:action="@{/admin/account/email}" style="max-width:420px">

@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('grades')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Grade')}"></nav>
     <h1 th:text="${grade.id == null} ? 'Add grade' : 'Edit grade'"></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="card" th:action="@{/admin/grades/save}" method="post">

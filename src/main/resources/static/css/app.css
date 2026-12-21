@@ -200,3 +200,15 @@ button{color:inherit}
 .mark.m-red:has(input:checked){background:color-mix(in srgb,var(--red) 16%,var(--tint-base));border-color:var(--red);color:var(--red-ink)}
 .mark.m-blue:has(input:checked){background:color-mix(in srgb,var(--blue) 16%,var(--tint-base));border-color:var(--blue);color:var(--blue-ink)}
 .mark.m-gray:has(input:checked){background:var(--fill);border-color:var(--fill3)}
+
+/* breadcrumbs */
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin:-8px 0 12px}
+.crumbs a{color:var(--muted);text-decoration:none}.crumbs a:hover{color:var(--ink);text-decoration:underline}
+.crumbs .sep{opacity:.6}.crumbs [aria-current]{color:inherit;font-weight:500;max-width:40ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* course sections list and section pages */
+.secrow{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.secrow:last-child{border-bottom:0}
+.secnum{flex:none;width:32px;height:32px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.secnav{display:flex;justify-content:space-between;gap:12px;margin:18px 0}
+.secnav .btn{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.secrow{color:inherit;font-weight:inherit}a.secrow:hover{text-decoration:none}a.secrow:hover strong{text-decoration:underline}

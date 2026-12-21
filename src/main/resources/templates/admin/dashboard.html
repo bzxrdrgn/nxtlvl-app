@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('dash')}"></nav>
 <main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
+    <nav th:replace="~{fragments/layout :: crumbs('CRM dashboard')}"></nav>
     <h1>CRM dashboard</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div th:replace="~{fragments/layout :: ribbon(${tabs})}"></div>

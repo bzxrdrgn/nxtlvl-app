@@ -1,5 +1,6 @@
 package com.lmscrm.web.admin;
 
+import com.lmscrm.web.Crumbs;
 import com.lmscrm.domain.*;
 import com.lmscrm.repository.CourseRepository;
 import com.lmscrm.service.*;
@@ -42,8 +43,9 @@ public class LessonController {
     // ------------------------------------------------------------ lessons of a course
 
     @GetMapping("/courses/{id}/lessons")
-    public String list(@PathVariable Long id, Model model) {
+    public String list(HttpServletRequest req, @PathVariable Long id, Model model) {
         Course c = access.check(courses.get(id));
+        model.addAttribute("crumbs", Crumbs.course(CourseAccess.base(req), c));
         List<Lesson> all = lessons.lessonsOf(c);
         LocalDate today = LocalDate.now();
         model.addAttribute("course", c);
@@ -76,8 +78,12 @@ public class LessonController {
     // ------------------------------------------------------------ one lesson: details and register
 
     @GetMapping("/lessons/{id}")
-    public String lessonPage(@PathVariable Long id, Model model) {
+    public String lessonPage(HttpServletRequest req, @PathVariable Long id, Model model) {
         Lesson l = lesson(id);
+        String side = CourseAccess.base(req);
+        List<Crumbs.Crumb> trail = new java.util.ArrayList<>(Crumbs.course(side, l.getCourse()));
+        trail.add(new Crumbs.Crumb("Lessons & attendance", side + "/courses/" + l.getCourse().getId() + "/lessons"));
+        model.addAttribute("crumbs", trail);
         List<LessonService.RegisterRow> register = lessons.register(l);
         model.addAttribute("lesson", l);
         model.addAttribute("course", l.getCourse());

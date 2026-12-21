@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="${side == 'admin'} ? ~{fragments/layout :: adminNav('calendar')} : (${side == 'teacher'} ? ~{fragments/layout :: teacherNav('calendar')} : ~{fragments/layout :: studentNav('calendar')})"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Calendar')}"></nav>
     <h1>Calendar</h1>
     <div class="toolbar cal-toolbar">
         <a class="btn sec sm" th:href="@{'/' + ${side} + '/calendar?month=' + ${cal.prev()} + ${courseParam}}" aria-label="Previous month">&larr;</a>

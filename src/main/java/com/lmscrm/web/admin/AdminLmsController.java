@@ -5,6 +5,7 @@ import com.lmscrm.repository.AppUserRepository;
 import com.lmscrm.repository.EnrollmentRepository;
 import com.lmscrm.repository.SubmissionRepository;
 import com.lmscrm.service.*;
+import com.lmscrm.web.Crumbs;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -48,11 +49,28 @@ public class AdminLmsController {
     private CourseSection section(Long id) { CourseSection s = lms.section(id); access.check(s.getCourse()); return s; }
     private ContentItem item(Long id) { ContentItem it = lms.item(id); access.check(it.getSection().getCourse()); return it; }
 
-    private static String toCourse(HttpServletRequest req, Long courseId, Long sectionId) {
-        return "redirect:" + CourseAccess.base(req) + "/courses/" + courseId + (sectionId == null ? "" : "#section-" + sectionId);
+    private static String toCourse(HttpServletRequest req, Long courseId) {
+        return "redirect:" + CourseAccess.base(req) + "/courses/" + courseId;
+    }
+
+    private static String toSection(HttpServletRequest req, Long sectionId) {
+        return "redirect:" + CourseAccess.base(req) + "/sections/" + sectionId;
     }
 
     // ------------------------------------------------------------ sections
+
+    /** One section on its own page: its content, the forms to add more, and links to the sections before and after. */
+    @GetMapping("/sections/{id}")
+    public String sectionPage(HttpServletRequest req, @PathVariable Long id, Model model) {
+        CourseSection s = section(id);
+        LmsService.SectionPage sp = lms.sectionPage(lms.outline(s.getCourse().getId()), id);
+        model.addAttribute("sp", sp);
+        model.addAttribute("sv", sp.view());
+        model.addAttribute("course", s.getCourse());
+        model.addAttribute("directUpload", storage.directUpload());
+        model.addAttribute("crumbs", Crumbs.course(CourseAccess.base(req), s.getCourse()));
+        return "admin/section";
+    }
 
     @PostMapping("/courses/{courseId}/sections")
     public String addSection(HttpServletRequest req, @PathVariable Long courseId, @RequestParam String title,
@@ -60,10 +78,10 @@ public class AdminLmsController {
         try {
             CourseSection s = lms.addSection(access.check(courses.get(courseId)), title, description);
             ra.addFlashAttribute("success", "Section added.");
-            return toCourse(req, courseId, s.getId());
+            return toSection(req, s.getId());
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());
-            return toCourse(req, courseId, null);
+            return toCourse(req, courseId);
         }
     }
 
@@ -75,14 +93,14 @@ public class AdminLmsController {
             lms.renameSection(id, title.trim(), description);
             ra.addFlashAttribute("success", "Section saved.");
         }
-        return toCourse(req, s.getCourse().getId(), id);
+        return toSection(req, id);
     }
 
     @PostMapping("/sections/{id}/move")
     public String moveSection(HttpServletRequest req, @PathVariable Long id, @RequestParam int by) {
         CourseSection s = section(id);
         lms.moveSection(id, by);
-        return toCourse(req, s.getCourse().getId(), id);
+        return toCourse(req, s.getCourse().getId());
     }
 
     @PostMapping("/sections/{id}/delete")
@@ -90,7 +108,7 @@ public class AdminLmsController {
         Long courseId = section(id).getCourse().getId();
         lms.deleteSection(id);
         ra.addFlashAttribute("success", "Section deleted.");
-        return toCourse(req, courseId, null);
+        return toCourse(req, courseId);
     }
 
     // ------------------------------------------------------------ content
@@ -113,7 +131,7 @@ public class AdminLmsController {
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());
         }
-        return toCourse(req, s.getCourse().getId(), id);
+        return toSection(req, id);
     }
 
     @PostMapping("/items/{id}/edit")
@@ -130,31 +148,32 @@ public class AdminLmsController {
             ra.addFlashAttribute("error", e.getMessage());
         }
         if ("item".equals(returnTo)) return "redirect:" + CourseAccess.base(req) + "/items/" + id;
-        return toCourse(req, it.getSection().getCourse().getId(), it.getSection().getId());
+        return toSection(req, it.getSection().getId());
     }
 
     @PostMapping("/items/{id}/move")
     public String moveItem(HttpServletRequest req, @PathVariable Long id, @RequestParam int by) {
         ContentItem it = item(id);
         lms.moveItem(id, by);
-        return toCourse(req, it.getSection().getCourse().getId(), it.getSection().getId());
+        return toSection(req, it.getSection().getId());
     }
 
     @PostMapping("/items/{id}/delete")
     public String deleteItem(HttpServletRequest req, @PathVariable Long id, RedirectAttributes ra) {
         ContentItem it = item(id);
-        Long courseId = it.getSection().getCourse().getId(), sectionId = it.getSection().getId();
+        Long sectionId = it.getSection().getId();
         lms.deleteItem(id);
         ra.addFlashAttribute("success", "Deleted.");
-        return toCourse(req, courseId, sectionId);
+        return toSection(req, sectionId);
     }
 
     // ------------------------------------------------------------ assignments
 
     /** One assignment: everyone in the course, what they handed in, and a grading form for each. */
     @GetMapping("/items/{id}")
-    public String itemPage(@PathVariable Long id, Model model) {
+    public String itemPage(HttpServletRequest req, @PathVariable Long id, Model model) {
         ContentItem it = item(id);
+        model.addAttribute("crumbs", Crumbs.section(CourseAccess.base(req), it.getSection()));
         model.addAttribute("item", it);
         model.addAttribute("course", it.getSection().getCourse());
         model.addAttribute("roster", it.isAssignment() ? lms.roster(it) : java.util.List.of());

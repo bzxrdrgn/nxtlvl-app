@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('finance')}"></nav>
 <main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
+    <nav th:replace="~{fragments/layout :: crumbs('Finance analytics')}"></nav>
     <h1>Finance analytics</h1>
     <div th:replace="~{fragments/layout :: periodbar('/admin/analytics/finance', ${p}, '')}"></div>
 

@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: studentNav('profile')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Profile')}"></nav>
     <h1>Profile</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="row">

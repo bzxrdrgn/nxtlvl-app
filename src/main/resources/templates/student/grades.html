@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: studentNav('grades')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('My grades')}"></nav>
     <h1>My grades</h1>
     <div class="stats"><div class="stat" th:classappend="'k-' + ${summary.averageColor()}"><div class="n" th:text="${summary.averageLabel()}"></div><div class="l">Overall average</div></div></div>
     <p class="legend"><span><span class="dot f-green"></span>Good (80%+)</span><span><span class="dot f-yellow"></span>Decent (60–79%)</span><span><span class="dot f-red"></span>Needs work (below 60%)</span></p>

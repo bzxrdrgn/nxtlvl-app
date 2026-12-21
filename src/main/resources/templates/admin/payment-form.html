@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('finances')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Payment')}"></nav>
     <h1 th:text="${payment.id == null} ? 'Record payment' : 'Edit payment'"></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="card" th:action="@{/admin/payments/save}" method="post">

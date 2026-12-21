@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('courses')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Courses')}"></nav>
     <h1>Courses <a class="btn right" th:href="@{/admin/courses/new}">Add course</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="card">

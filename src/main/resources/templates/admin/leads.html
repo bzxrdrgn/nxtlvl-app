@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('leads')}"></nav>
 <main class="main" style="max-width:1400px">
+    <nav th:replace="~{fragments/layout :: crumbs('Sales leads')}"></nav>
     <h1>Sales leads <a class="btn right" th:href="@{/admin/leads/new}">Add lead</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <p class="muted">Drag a card to another column to move it, or use the menu on the card.

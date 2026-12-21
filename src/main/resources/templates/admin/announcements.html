@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('ann')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Announcements')}"></nav>
     <h1>Announcements</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="card" method="post" th:action="@{/admin/announcements}">

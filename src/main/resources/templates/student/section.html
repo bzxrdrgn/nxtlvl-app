@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${sv.section().title})}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: studentNav('courses')}"></nav>
+<main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs(${sv.section().title})}"></nav>
+    <h1><span th:text="${sv.section().title}"></span>
+        <small class="muted" style="font-size:14px;font-weight:500" th:text="'Section ' + ${sp.number()} + ' of ' + ${sp.total()}"></small></h1>
+    <p class="muted" th:if="${sv.section().description}" th:text="${sv.section().description}"></p>
+    <div class="card" th:if="${sv.items().isEmpty()}"><p class="muted">Coming soon.</p></div>
+    <div class="section" th:unless="${sv.items().isEmpty()}">
+                <div class="item" th:each="it : ${sv.items()}" th:id="'item-' + ${it.id}" style="display:block">
+            <span class="kind" th:text="${it.kindLabel}"></span> <strong th:text="${it.title}"></strong>
+            <th:block>
+                <th:block th:if="${it.youtubeId}"><div th:replace="~{fragments/layout :: yt(${it.youtubeId}, ${it.title})}"></div></th:block>
+                <div style="margin-top:4px" th:if="${it.body}"><th:block th:replace="~{fragments/layout :: rich(${it.bodyParts}, ${it.title})}"></th:block></div>
+                <th:block th:if="${it.material}">
+                    <th:block th:if="${it.material.pdf}"><div th:replace="~{fragments/layout :: pdf(@{/student/materials/{id}/download(id=${it.material.id})}, ${it.material.originalFileName})}"></div></th:block>
+                    <div th:unless="${it.material.pdf}" style="margin-top:6px"><a class="btn sm" th:href="@{/student/materials/{id}/download(id=${it.material.id})}">Download</a>
+                        <small class="muted" th:text="${it.material.originalFileName} + ' · ' + ${it.material.readableSize}"></small></div>
+                </th:block>
+            </th:block>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/layout :: secnav(${sp}, '/student')}"></div>
+</main></div></body></html>

@@ -138,10 +138,16 @@ class PlatformTests {
         mvc.perform(get("/student/grades")).andExpect(status().isOk()).andExpect(content().string(containsString("Midterm")));
         mvc.perform(get("/student/assignments")).andExpect(status().isOk()).andExpect(content().string(containsString("Homework 1")));
         Long javaId = courses.findAll().stream().filter(c -> c.getTitle().equals("Java Fundamentals")).findFirst().orElseThrow().getId();
-        mvc.perform(get("/student/courses/{id}", javaId)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-yt=\"")))
+        String coursePage = mvc.perform(get("/student/courses/{id}", javaId)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Week 1")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Midterm"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Homework 1"))))
+                .andReturn().getResponse().getContentAsString();
+        // Each section has its own page, with the videos and files of that section.
+        var firstSection = java.util.regex.Pattern.compile("/student/sections/(\\d+)").matcher(coursePage);
+        org.assertj.core.api.Assertions.assertThat(firstSection.find()).isTrue();
+        mvc.perform(get("/student/sections/{id}", firstSection.group(1))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-yt=\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Homework 1"))));
         // The student side never shows money.
         mvc.perform(get("/student")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("Amount due"))));

@@ -4,7 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('students')}"></nav>
 <main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
-    <p class="muted"><a th:href="@{/admin/students}">&larr; Students</a></p>
+    <nav th:replace="~{fragments/layout :: crumbs(${s.fullName})}"></nav>
     <h1><span th:text="${s.fullName}"></span>
         <span class="badge" th:if="${s.status}" th:classappend="'c-' + ${s.status.color}" th:text="${s.status.label}"></span>
         <span class="badge b-risk" th:if="${summary.atRisk()}">At risk</span>

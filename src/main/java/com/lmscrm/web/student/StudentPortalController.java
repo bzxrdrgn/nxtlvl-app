@@ -1,5 +1,6 @@
 package com.lmscrm.web.student;
 
+import com.lmscrm.web.Crumbs;
 import com.lmscrm.domain.*;
 import com.lmscrm.repository.*;
 import com.lmscrm.service.*;
@@ -151,10 +152,27 @@ public class StudentPortalController {
         return "student/course";
     }
 
+    /** One section of a course on its own page, with links to the sections before and after it. */
+    @GetMapping("/sections/{sectionId}")
+    public String section(@PathVariable Long sectionId, Authentication auth, Model model) {
+        AppUser me = me(auth);
+        CourseSection s = lms.section(sectionId);
+        Course c = enrolledCourse(me, s.getCourse().getId()); // 404 unless enrolled
+        LmsService.SectionPage sp = lms.sectionPage(courseContent(c.getId()), sectionId);
+        model.addAttribute("course", c);
+        model.addAttribute("sp", sp);
+        model.addAttribute("sv", sp.view());
+        model.addAttribute("crumbs", Crumbs.course("/student", c));
+        return "student/section";
+    }
+
     @GetMapping("/items/{itemId}")
     public String item(@PathVariable Long itemId, Authentication auth, Model model) {
         AppUser me = me(auth);
         ContentItem it = enrolledItem(me, itemId);
+        model.addAttribute("crumbs", it.isAssignment()
+                ? List.of(Crumbs.home("/student"), new Crumbs.Crumb("Assignments", "/student/assignments"))
+                : Crumbs.section("/student", it.getSection()));
         model.addAttribute("item", it);
         model.addAttribute("course", it.getSection().getCourse());
         model.addAttribute("directUpload", storage.directUpload());

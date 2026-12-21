@@ -107,7 +107,7 @@ class TeacherPortalTests {
 
         // Add a section to their own course.
         mvc.perform(post("/teacher/courses/{id}/sections", java.getId()).with(csrf()).with(MARIA).param("title", "Week 9 · Review"))
-                .andExpect(redirectedUrlPattern("/teacher/courses/" + java.getId() + "#section-*"));
+                .andExpect(redirectedUrlPattern("/teacher/sections/*"));
 
         // The grading queue only lists hand-ins from their courses.
         mvc.perform(get("/teacher/submissions").with(MARIA)).andExpect(status().isOk());

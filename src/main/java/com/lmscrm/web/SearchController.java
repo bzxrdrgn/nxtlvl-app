@@ -156,7 +156,7 @@ public class SearchController {
                     if (m.test(new String[]{i.getTitle(), i.getBody()}))
                         content.add(new Hit(i.getTitle(), i.getType().getLabel() + " · " + i.getSection().getCourse().getTitle(),
                                 i.isAssignment() ? "/student/items/" + i.getId()
-                                        : "/student/courses/" + id + "#section-" + i.getSection().getId()));
+                                        : "/student/sections/" + i.getSection().getId() + "#item-" + i.getId()));
             add(out, "Course content", content);
             add(out, "My grades", grades.findByStudentIdOrderByGradedOnDesc(me.getId()).stream()
                     .filter(g -> m.test(new String[]{g.getAssessment(), g.getCourse().getTitle()}))
@@ -185,7 +185,7 @@ public class SearchController {
                     if (m.test(new String[]{i.getTitle(), i.getBody()}))
                         content.add(new Hit(i.getTitle(), i.getType().getLabel() + " · " + c.getTitle(),
                                 i.isAssignment() ? "/teacher/items/" + i.getId()
-                                        : "/teacher/courses/" + c.getId() + "#section-" + i.getSection().getId()));
+                                        : "/teacher/sections/" + i.getSection().getId() + "#item-" + i.getId()));
                 for (Enrollment e : enrollments.findByCourseIdOrderByStudentFullNameAsc(c.getId()))
                     if (m.test(new String[]{e.getStudent().getFullName(), e.getStudent().getEmail()}))
                         students.putIfAbsent(e.getStudent().getId(),

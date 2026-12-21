@@ -4,7 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: lmsNav('courses')}"></nav>
 <main class="main">
-    <p class="muted"><a th:href="@{__${base}__/courses/{id}(id=${course.id})}" th:text="'← ' + ${course.title}"></a></p>
+    <nav th:replace="~{fragments/layout :: crumbs('Lessons &amp; attendance')}"></nav>
     <h1>Lessons &amp; attendance <a class="btn sec sm right" th:href="@{__${base}__/calendar(course=${course.id})}">Calendar</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
 
