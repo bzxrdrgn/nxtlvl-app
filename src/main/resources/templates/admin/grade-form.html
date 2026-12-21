@@ -14,6 +14,9 @@
                 <option th:each="s : ${students}" th:value="${s.id}" th:text="${s.fullName}" th:selected="${grade.student != null and s.id == grade.student.id}"></option></select></div>
             <div><label>Course</label><select name="courseId" required>
                 <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.title}" th:selected="${grade.course != null and c.id == grade.course.id}"></option></select></div>
+            <div><label>Section (optional)</label><select name="sectionId"><option value="">None</option>
+                <option th:each="s : ${sections}" th:value="${s.id}" th:text="${s.course.title} + ' · ' + ${s.title}" th:selected="${grade.section != null and s.id == grade.section.id}"></option></select></div>
+            <div></div>
             <div><label>Assessment</label><input name="assessment" th:value="${grade.assessment}" placeholder="Quiz 1, Midterm…" required></div>
             <div><label>Date</label><input type="date" name="gradedOn" th:value="${grade.gradedOn}"></div>
             <div><label>Score</label><input type="number" step="0.01" min="0" name="score" th:value="${grade.score}" required></div>

@@ -4,7 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('grades')}"></nav>
 <main class="main">
-    <h1>Grades <a class="btn right" th:href="@{/admin/grades/new(courseId=${courseId})}">Add grade</a></h1>
+    <h1>Gradebook <a class="btn right" th:href="@{/admin/grades/new(courseId=${courseId})}">Add grade</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="toolbar" method="get">
         <div><label>Course</label><select name="courseId"><option value="">All courses</option>
@@ -18,9 +18,9 @@
             <tr th:each="g : ${grades}">
                 <td th:text="${g.gradedOn}"></td>
                 <td><a th:href="@{/admin/students/{id}(id=${g.student.id})}" th:text="${g.student.fullName}"></a></td>
-                <td th:text="${g.course.title}"></td><td th:text="${g.assessment}"></td>
+                <td><span th:text="${g.course.title}"></span> <small class="muted" th:if="${g.section}" th:text="${g.section.title}"></small></td><td th:text="${g.assessment}"></td>
                 <td class="num" th:text="${g.score} + ' / ' + ${g.maxScore}"></td>
-                <td><span class="badge" th:classappend="'b-' + ${g.letter}" th:text="${g.letter} + ' · ' + ${g.percent} + '%'"></span></td>
+                <td><span class="badge" th:classappend="'c-' + ${g.color}" th:text="${g.letter} + ' · ' + ${g.percent} + '%'"></span></td>
                 <td class="num" style="white-space:nowrap"><a class="btn sec sm" th:href="@{/admin/grades/{id}/edit(id=${g.id})}">Edit</a>
                     <form class="inline" method="post" th:action="@{/admin/grades/{id}/delete(id=${g.id})}" onsubmit="return confirm('Delete this grade?')">
                         <button class="btn danger sm">Delete</button></form></td>

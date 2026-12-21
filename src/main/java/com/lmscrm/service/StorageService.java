@@ -1,6 +1,6 @@
 package com.lmscrm.service;
 
-import com.lmscrm.domain.Material;
+import com.lmscrm.domain.StoredFile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -13,7 +13,7 @@ public interface StorageService {
     void delete(String storedName);
 
     /** Sends the file to the browser: streamed from disk, or a redirect to a short-lived signed link. */
-    ResponseEntity<?> download(Material m);
+    ResponseEntity<?> download(StoredFile m);
 
     /** True when the browser uploads straight to object storage instead of through the app. */
     default boolean directUpload() { return false; }

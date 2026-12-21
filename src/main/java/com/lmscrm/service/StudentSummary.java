@@ -18,6 +18,8 @@ public record StudentSummary(
         return (averagePercent != null && averagePercent < 60) || overduePayments > 0;
     }
 
+    public String averageColor() { return com.lmscrm.domain.GradeBand.colorOf(averagePercent); }
+
     public String averageLabel() {
         return averagePercent == null ? "–" : String.format("%.1f%%", averagePercent);
     }

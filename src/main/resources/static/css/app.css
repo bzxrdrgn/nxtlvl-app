@@ -20,10 +20,42 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;
 th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
 td.num,th.num{text-align:right}
 .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#ededed;color:#111}
-.b-PAID,.b-ACTIVE,.b-A,.b-B{background:#e6f4ea;color:var(--ok)}
-.b-PENDING,.b-LEAD,.b-PAUSED,.b-C,.b-D{background:#fff4e6;color:var(--warn)}
-.b-OVERDUE,.b-DROPPED,.b-F,.b-risk{background:#ffe3e3;color:var(--bad)}
-.b-REFUNDED,.b-GRADUATED{background:#f1f3f5;color:#495057}
+/* Status colors. Badges use a pale fill with dark text; charts use the solid fills. */
+.c-green{background:#e6f4ea;color:#1e6b30}.c-yellow{background:#fff3bf;color:#7a5600}.c-red,.b-risk{background:#ffe3e3;color:#b02525}
+.c-blue{background:#e3effd;color:#1554a0}.c-gray{background:#eceef0;color:#495057}.c-purple{background:#efe9ff;color:#5a36c4}
+.f-green{background:#2f9e44}.f-yellow{background:#f2c12e}.f-red{background:#e03131}.f-blue{background:#1c7ed6}.f-gray{background:#adb5bd}.f-purple{background:#7950f2}.f-black{background:#111}
+.t-green{color:#1e6b30}.t-yellow{color:#8a6100}.t-red{color:#b02525}.t-blue{color:#1554a0}.t-gray{color:#6b6b6b}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;background:#ececec;margin:6px 0 10px}
+.stack>span{display:block;height:100%;min-width:3px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}.legend b{font-weight:600;margin-left:4px}
+.cols{display:flex;align-items:stretch;gap:8px;height:190px;padding-top:8px}
+.cols .g{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.cols .bars{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line)}
+.cols .bars span{display:block;flex:1;max-width:28px;border-radius:4px 4px 0 0;min-height:2px}
+.cols small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cols .note{font-size:11px;font-weight:600}
+.meter>span.f-green,.meter>span.f-yellow,.meter>span.f-red,.meter>span.f-gray{background-clip:padding-box}
+.side .group{margin:16px 10px 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6f6f6f}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs a{padding:6px 12px;border-radius:99px;background:#e9e9e9;font-size:14px}.tabs a.on{background:#000;color:#fff}.tabs a:hover{text-decoration:none}
+.board{display:grid;grid-template-columns:repeat(4,minmax(200px,1fr));gap:14px;overflow-x:auto}
+.board .col{background:#ececec;border-radius:var(--radius);padding:10px;border-top:4px solid #adb5bd}
+.board .col.k-gray{border-top-color:#adb5bd}.board .col.k-yellow{border-top-color:#f2c12e}.board .col.k-green{border-top-color:#2f9e44}.board .col.k-red{border-top-color:#e03131}
+.board .lead{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;font-size:14px}
+.board .lead .actions{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.section{border:1px solid var(--line);border-radius:var(--radius);background:#fff;margin-bottom:16px}
+.section>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.section>header h2{margin:0}
+.item{display:flex;gap:12px;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.kind{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-width:84px}
+.video{position:relative;width:100%;max-width:720px;aspect-ratio:16/9;margin:8px 0;background:#000;border-radius:8px;overflow:hidden}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+details>summary{cursor:pointer;color:var(--muted);font-size:14px}
+.pre{white-space:pre-line}
+.periodbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.periodbar .nav{display:flex;gap:6px;align-items:center}
+.stat.k-green{border-left:4px solid #2f9e44}.stat.k-red{border-left:4px solid #e03131}.stat.k-yellow{border-left:4px solid #f2c12e}.stat.k-blue{border-left:4px solid #1c7ed6}.stat.k-purple{border-left:4px solid #7950f2}.stat.k-gray{border-left:4px solid #adb5bd}
 .btn{display:inline-block;background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
 .btn:hover{text-decoration:none;background:#2a2a2a}.btn.sec{background:#e9e9e9;color:var(--ink)}.btn.sec:hover{background:#dcdcdc}.btn.danger:hover{background:#a51d1d}.btn.danger{background:var(--bad)}
 .btn.sm{padding:4px 10px;font-size:13px}
@@ -40,8 +72,11 @@ textarea{min-height:80px}input[type=checkbox]{width:auto}
 .bar div{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;font-size:12px;color:var(--muted);height:100%}
 .bar span{display:block;width:100%;background:var(--brand);border-radius:6px 6px 0 0;min-height:2px}
 .meter{background:#ececec;border-radius:99px;height:8px;overflow:hidden}.meter>span{display:block;height:100%;background:var(--brand)}
+.meter>span.f-green{background:#2f9e44}.meter>span.f-yellow{background:#f2c12e}.meter>span.f-red{background:#e03131}.meter>span.f-gray{background:#adb5bd}
 .login-page{background:#000;min-height:100vh;padding-top:8vh}.login-brand{text-align:center;color:#8a8a8a;letter-spacing:.3em;font-size:12px;margin-bottom:24px}.login-brand img{width:240px;display:block;margin:0 auto 10px}
 .login{max-width:380px;margin:0 auto}
 .material{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-@media(max-width:800px){.shell{flex-direction:column}.side{width:auto}.main{padding:18px}.grid2{grid-template-columns:1fr}}
+@media(max-width:800px){.board{grid-template-columns:1fr}.shell{flex-direction:column}.side{width:auto}.main{padding:18px}.grid2{grid-template-columns:1fr}}
 table a,.card p a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#bbb}
+h1 .btn{font-size:15px;font-weight:500;vertical-align:middle}h1 .btn.sm{font-size:13px}
+.cols small.t-green{color:#1e6b30}.cols small.t-red{color:#b02525}

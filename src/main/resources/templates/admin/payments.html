@@ -8,24 +8,30 @@
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="toolbar" method="get">
         <div><label>Status</label><select name="status"><option value="">All</option>
-            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == status}"></option></select></div>
+            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == status}"></option></select></div>
         <div><button class="btn sec">Filter</button></div>
     </form>
     <form method="post" th:action="@{/admin/payments/flag-overdue}" style="margin:-8px 0 16px">
         <button class="btn sec sm">Mark past-due pending payments as overdue</button></form>
     <div class="card">
-        <p><strong>Total shown:</strong> <span th:text="${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}"></span></p>
+        <p><strong>Total billed:</strong> <span th:text="${T(com.lmscrm.service.Charts.Money).format(total)}"></span>
+            · <span class="t-green">received <strong th:text="${T(com.lmscrm.service.Charts.Money).format(received)}"></strong></span>
+            · <span class="t-red">still due <strong th:text="${T(com.lmscrm.service.Charts.Money).format(due)}"></strong></span></p>
+        <p class="legend"><span><span class="dot f-red"></span>Due / overdue</span><span><span class="dot f-yellow"></span>Partial / in process</span>
+            <span><span class="dot f-green"></span>Received</span><span><span class="dot f-purple"></span>Refund due</span><span><span class="dot f-gray"></span>Refunded</span></p>
         <table>
             <tr><th>Due</th><th>Student</th><th>For</th><th class="num">Amount</th><th>Status</th><th>Paid on</th><th>Method</th><th></th></tr>
             <tr th:each="p : ${payments}">
                 <td th:text="${p.dueDate}"></td>
                 <td><a th:href="@{/admin/students/{id}(id=${p.student.id})}" th:text="${p.student.fullName}"></a></td>
                 <td th:text="${p.course?.title} ?: 'General'"></td>
-                <td class="num" th:text="${p.amount} + ' ' + ${p.currency}"></td>
-                <td><span class="badge" th:classappend="'b-' + (${p.effectivelyOverdue} ? 'OVERDUE' : ${p.status})" th:text="${p.effectivelyOverdue} ? 'OVERDUE' : ${p.status}"></span></td>
+                <td class="num"><span th:text="${p.amount} + ' ' + ${p.currency}"></span>
+                    <div class="muted" th:if="${p.status.name() == 'PARTIAL'}" style="font-size:12px" th:text="'received ' + ${p.received} + ', owes ' + ${p.balanceDue}"></div></td>
+                <td><span class="badge" th:classappend="'c-' + ${p.displayStatus.color}" th:text="${p.displayStatus.label}"></span></td>
                 <td th:text="${p.paidOn}"></td><td th:text="${p.method}"></td>
                 <td class="num" style="white-space:nowrap">
-                    <form class="inline" method="post" th:if="${p.status.name() != 'PAID'}" th:action="@{/admin/payments/{id}/mark-paid(id=${p.id})}"><button class="btn sm">Mark paid</button></form>
+                    <form class="inline" method="post" th:if="${p.balanceDue.signum() > 0}" th:action="@{/admin/payments/{id}/mark-paid(id=${p.id})}"><button class="btn sm">Mark received</button></form>
+                    <form class="inline" method="post" th:if="${p.status.name() == 'REFUND_DUE'}" th:action="@{/admin/payments/{id}/mark-refunded(id=${p.id})}"><button class="btn sm">Mark refunded</button></form>
                     <a class="btn sec sm" th:href="@{/admin/payments/{id}/edit(id=${p.id})}">Edit</a>
                     <form class="inline" method="post" th:action="@{/admin/payments/{id}/delete(id=${p.id})}" onsubmit="return confirm('Delete this payment record?')"><button class="btn danger sm">Delete</button></form>
                 </td>

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Assignments')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: studentNav('assignments')}"></nav>
+<main class="main">
+    <h1>Assignments</h1>
+    <div class="card">
+        <p class="muted" th:if="${rows.isEmpty()}">No assignments yet.</p>
+        <table th:unless="${rows.isEmpty()}">
+            <tr><th>Assignment</th><th>Course</th><th>Due</th><th>Status</th></tr>
+            <tr th:each="a : ${rows}">
+                <td><a th:href="@{/student/items/{id}(id=${a.item().id})}" th:text="${a.item().title}"></a></td>
+                <td th:text="${a.item().section.course.title}"></td>
+                <td th:text="${a.item().dueDate != null} ? ${#temporals.format(a.item().dueDate, 'd MMM yyyy')} : '–'"></td>
+                <td><span class="badge" th:classappend="'c-' + ${a.color}" th:text="${a.grade() != null} ? 'Graded · ' + ${a.grade().percent} + '%' : ${a.status}"></span></td>
+            </tr>
+        </table>
+    </div>
+</main></div></body></html>

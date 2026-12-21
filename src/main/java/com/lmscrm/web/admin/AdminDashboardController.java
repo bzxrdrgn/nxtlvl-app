@@ -23,10 +23,7 @@ public class AdminDashboardController {
     }
 
     @GetMapping("/performance")
-    public String performance(Model model) {
-        model.addAttribute("rows", analytics.allStudentSummaries());
-        return "admin/performance";
-    }
+    public String performance() { return "redirect:/admin/analytics/performance"; }
 
     @PostMapping("/payments/flag-overdue")
     public String flagOverdue(RedirectAttributes ra) {

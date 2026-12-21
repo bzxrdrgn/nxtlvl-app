@@ -22,9 +22,11 @@ public class AdminGradeController {
     private final AppUserRepository users;
     private final CourseRepository courses;
     private final EnrollmentRepository enrollments;
+    private final com.lmscrm.repository.CourseSectionRepository sections;
 
     public AdminGradeController(GradeRepository grades, AppUserRepository users, CourseRepository courses,
-                                EnrollmentRepository enrollments) {
+                                EnrollmentRepository enrollments, com.lmscrm.repository.CourseSectionRepository sections) {
+        this.sections = sections;
         this.grades = grades;
         this.users = users;
         this.courses = courses;
@@ -58,6 +60,7 @@ public class AdminGradeController {
         model.addAttribute("grade", g);
         model.addAttribute("students", users.findByRoleOrderByFullNameAsc(Role.STUDENT));
         model.addAttribute("courses", courses.findAllByOrderByTitleAsc());
+        model.addAttribute("sections", sections.findAll(org.springframework.data.domain.Sort.by("course.title", "position", "id")));
         model.addAttribute("error", error);
         return "admin/grade-form";
     }
@@ -69,6 +72,7 @@ public class AdminGradeController {
                        @RequestParam(required = false) LocalDate gradedOn,
                        @RequestParam(required = false) String feedback,
                        @RequestParam(required = false) String returnTo,
+                       @RequestParam(required = false) Long sectionId,
                        Model model, RedirectAttributes ra) {
         Grade g = id == null ? new Grade() : grades.findById(id).orElseThrow(() -> new NotFoundException("Grade"));
         g.setStudent(users.findById(studentId).filter(u -> u.getRole() == Role.STUDENT).orElseThrow(() -> new NotFoundException("Student")));
@@ -78,6 +82,8 @@ public class AdminGradeController {
         g.setMaxScore(maxScore);
         g.setGradedOn(gradedOn == null ? LocalDate.now() : gradedOn);
         g.setFeedback(feedback);
+        g.setSection(sectionId == null ? null : sections.findById(sectionId)
+                .filter(x -> x.getCourse().getId().equals(courseId)).orElse(null));
 
         if (assessment == null || assessment.isBlank()) return form(model, g, "Name the assessment, for example Quiz 1.");
         if (maxScore <= 0 || score < 0 || score > maxScore) return form(model, g, "Score must be between 0 and the maximum score.");

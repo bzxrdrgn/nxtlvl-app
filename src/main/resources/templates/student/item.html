@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${item.title})}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: studentNav('assignments')}"></nav>
+<main class="main">
+    <p class="muted"><a th:href="@{/student/courses/{id}(id=${course.id})} + '#section-' + ${item.section.id}" th:text="${course.title} + ' · ' + ${item.section.title}"></a></p>
+    <h1 th:text="${item.title}"></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="card">
+        <p class="muted" th:if="${item.assignment}">Out of <strong th:text="${#numbers.formatDecimal(item.maxScoreOrDefault, 1, 0)}"></strong>
+            <span th:if="${item.dueDate}"> · due <strong th:text="${#temporals.format(item.dueDate, 'EEEE d MMM yyyy')}"></strong></span></p>
+        <div class="pre" th:if="${item.body}" th:text="${item.body}"></div>
+        <div class="video" th:if="${item.embedUrl}"><iframe th:src="${item.embedUrl}" th:title="${item.title}" allowfullscreen
+             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
+        <p th:if="${item.material}"><a class="btn sm" th:href="@{/student/materials/{id}/download(id=${item.material.id})}">Download homework file</a>
+            <small class="muted" th:text="${item.material.originalFileName}"></small></p>
+    </div>
+
+    <div class="card" th:if="${grade != null}">
+        <h2>Your grade</h2>
+        <p><span class="badge" th:classappend="'c-' + ${grade.color}" style="font-size:16px"
+                 th:text="${grade.score} + ' / ' + ${grade.maxScore} + ' · ' + ${grade.percent} + '%'"></span></p>
+        <p class="pre" th:if="${grade.feedback}" th:text="${grade.feedback}"></p>
+    </div>
+
+    <div class="card" th:if="${submission != null}">
+        <h2>What you handed in</h2>
+        <p><span class="badge c-blue" th:text="'Handed in ' + ${#temporals.format(submission.submittedAt, 'd MMM yyyy HH:mm')}"></span>
+            <span class="badge c-yellow" th:if="${submission.late}">Late</span></p>
+        <div class="pre" th:if="${submission.answer}" th:text="${submission.answer}"></div>
+        <p th:if="${submission.hasFile()}"><a th:href="@{/student/submissions/{id}/file(id=${submission.id})}" th:text="${submission.originalFileName}"></a></p>
+    </div>
+
+    <form class="card upload-form" th:if="${item.assignment and grade == null}" method="post" enctype="multipart/form-data"
+          th:action="@{/student/items/{id}/submit(id=${item.id})}" th:attr="data-direct=${directUpload},data-presign=@{/files/presign}">
+        <h2 th:text="${submission == null} ? 'Hand in' : 'Hand in again (replaces the version above)'">Hand in</h2>
+        <label>Your answer</label><textarea name="answer" style="min-height:140px" th:text="${submission?.answer}"></textarea>
+        <label>Attach a file (optional)</label><input type="file" name="file">
+        <p><button class="btn">Hand in</button> <span class="muted upload-status"></span></p>
+    </form>
+    <script th:src="@{/js/direct-upload.js}" defer></script>
+</main></div></body></html>

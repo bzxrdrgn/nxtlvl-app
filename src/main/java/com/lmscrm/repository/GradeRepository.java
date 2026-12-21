@@ -10,5 +10,7 @@ public interface GradeRepository extends JpaRepository<Grade, Long> {
     List<Grade> findByCourseIdOrderByGradedOnDesc(Long courseId);
     List<Grade> findAllByOrderByGradedOnDesc();
     void deleteByCourseId(Long courseId);
+    List<Grade> findByItemId(Long itemId);
+    List<Grade> findBySectionId(Long sectionId);
     void deleteByStudentId(Long studentId);
 }

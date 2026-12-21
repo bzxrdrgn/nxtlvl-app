@@ -1,45 +1,44 @@
 package com.lmscrm.web.admin;
 
-import com.lmscrm.domain.Announcement;
-import com.lmscrm.domain.Course;
-import com.lmscrm.domain.Material;
+import com.lmscrm.domain.*;
 import com.lmscrm.repository.*;
-import com.lmscrm.service.CourseService;
-import com.lmscrm.service.NotFoundException;
-import com.lmscrm.service.StorageService;
+import com.lmscrm.service.*;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** LMS side for admins: courses and their structure (sections, videos, files, readings, assignments). */
 @Controller
 @RequestMapping("/admin/courses")
 public class AdminCourseController {
 
     private final CourseRepository courses;
     private final CourseService courseService;
+    private final LmsService lms;
     private final MaterialRepository materials;
     private final EnrollmentRepository enrollments;
-    private final GradeRepository grades;
     private final AnnouncementRepository announcements;
+    private final CourseSectionRepository sections;
     private final StorageService storage;
 
-    public AdminCourseController(CourseRepository courses, CourseService courseService, MaterialRepository materials,
-                                 EnrollmentRepository enrollments, GradeRepository grades,
-                                 AnnouncementRepository announcements, StorageService storage) {
+    public AdminCourseController(CourseRepository courses, CourseService courseService, LmsService lms,
+                                 MaterialRepository materials, EnrollmentRepository enrollments,
+                                 AnnouncementRepository announcements, CourseSectionRepository sections,
+                                 StorageService storage) {
         this.courses = courses;
         this.courseService = courseService;
+        this.lms = lms;
         this.materials = materials;
         this.enrollments = enrollments;
-        this.grades = grades;
         this.announcements = announcements;
+        this.sections = sections;
         this.storage = storage;
     }
 
@@ -47,7 +46,8 @@ public class AdminCourseController {
     public String list(Model model) {
         Map<Course, long[]> rows = new LinkedHashMap<>();
         for (Course c : courses.findAllByOrderByTitleAsc()) {
-            rows.put(c, new long[]{enrollments.countByCourseId(c.getId()), materials.countByCourseId(c.getId())});
+            rows.put(c, new long[]{enrollments.countByCourseId(c.getId()),
+                    sections.findByCourseIdOrderByPositionAscIdAsc(c.getId()).size()});
         }
         model.addAttribute("rows", rows);
         return "admin/courses";
@@ -62,7 +62,6 @@ public class AdminCourseController {
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Model model) {
         model.addAttribute("course", courseService.get(id));
-        model.addAttribute("directUpload", storage.directUpload());
         return "admin/course-form";
     }
 
@@ -79,54 +78,18 @@ public class AdminCourseController {
         return "redirect:/admin/courses/" + c.getId();
     }
 
+    /** The course builder. */
     @GetMapping("/{id}")
     public String detail(@PathVariable Long id, Model model) {
         model.addAttribute("course", courseService.get(id));
         model.addAttribute("directUpload", storage.directUpload());
-        model.addAttribute("materials", materials.findByCourseIdOrderByUploadedAtDesc(id));
+        model.addAttribute("outline", lms.outline(id));
+        model.addAttribute("contentTypes", ContentType.values());
+        model.addAttribute("looseMaterials", materials.findLooseByCourseId(id));
         model.addAttribute("enrollments", enrollments.findByCourseIdOrderByStudentFullNameAsc(id));
-        model.addAttribute("grades", grades.findByCourseIdOrderByGradedOnDesc(id));
         model.addAttribute("announcements", announcements.findAllByOrderByPostedAtDesc().stream()
                 .filter(a -> a.getCourse() != null && a.getCourse().getId().equals(id)).toList());
         return "admin/course-detail";
-    }
-
-    @PostMapping("/{id}/materials")
-    public String upload(@PathVariable Long id, @RequestParam("file") MultipartFile file,
-                         @RequestParam(required = false) String title,
-                         @RequestParam(required = false) String description, RedirectAttributes ra) {
-        try {
-            Material m = courseService.upload(id, title, description, file);
-            ra.addFlashAttribute("success", "Uploaded " + m.getTitle() + ".");
-        } catch (IllegalArgumentException e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
-        return "redirect:/admin/courses/" + id;
-    }
-
-    /** Direct uploads (S3 storage): step 1, get a signed link the browser PUTs the file to. */
-    @PostMapping(value = "/{id}/materials/presign", produces = "application/json")
-    @ResponseBody
-    public java.util.Map<String, String> presign(@PathVariable Long id, @RequestParam String fileName,
-                                                 @RequestParam(required = false) String contentType) {
-        courseService.get(id); // 404 for an unknown course
-        StorageService.DirectUpload up = storage.prepareDirectUpload(fileName, contentType);
-        return java.util.Map.of("storedName", up.storedName(), "uploadUrl", up.uploadUrl());
-    }
-
-    /** Direct uploads (S3 storage): step 2, record the material once the file is in the bucket. */
-    @PostMapping("/{id}/materials/complete")
-    public String completeUpload(@PathVariable Long id, @RequestParam String storedName,
-                                 @RequestParam String fileName, @RequestParam(required = false) String contentType,
-                                 @RequestParam(required = false) String title,
-                                 @RequestParam(required = false) String description, RedirectAttributes ra) {
-        try {
-            Material m = courseService.completeDirectUpload(id, storedName, fileName, contentType, title, description);
-            ra.addFlashAttribute("success", "Uploaded " + m.getTitle() + ".");
-        } catch (IllegalArgumentException e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
-        return "redirect:/admin/courses/" + id;
     }
 
     @GetMapping("/materials/{materialId}/download")
@@ -138,7 +101,7 @@ public class AdminCourseController {
     @PostMapping("/{id}/materials/{materialId}/delete")
     public String deleteMaterial(@PathVariable Long id, @PathVariable Long materialId, RedirectAttributes ra) {
         courseService.deleteMaterial(materialId);
-        ra.addFlashAttribute("success", "Material deleted.");
+        ra.addFlashAttribute("success", "File deleted.");
         return "redirect:/admin/courses/" + id;
     }
 

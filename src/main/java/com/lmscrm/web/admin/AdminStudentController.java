@@ -30,10 +30,15 @@ public class AdminStudentController {
     private final PaymentRepository payments;
     private final CourseRepository courses;
     private final ContactNoteRepository notes;
+    private final com.lmscrm.repository.LeadRepository leads;
+    private final com.lmscrm.service.LmsService lms;
 
     public AdminStudentController(AppUserRepository users, StudentService students, AnalyticsService analytics,
                                   EnrollmentRepository enrollments, GradeRepository grades, PaymentRepository payments,
-                                  CourseRepository courses, ContactNoteRepository notes) {
+                                  CourseRepository courses, ContactNoteRepository notes,
+                                  com.lmscrm.repository.LeadRepository leads, com.lmscrm.service.LmsService lms) {
+        this.leads = leads;
+        this.lms = lms;
         this.users = users;
         this.students = students;
         this.analytics = analytics;
@@ -56,10 +61,19 @@ public class AdminStudentController {
         return "admin/students";
     }
 
+    /** fromLead pre-fills the form from a sales lead who signed up. */
     @GetMapping("/new")
-    public String createForm(Model model) {
+    public String createForm(@RequestParam(required = false) Long fromLead, Model model) {
         AppUser s = new AppUser();
         s.setStatus(StudentStatus.ACTIVE);
+        if (fromLead != null) leads.findById(fromLead).ifPresent(l -> {
+            s.setFullName(l.getFullName());
+            s.setEmail(l.getEmail());
+            s.setPhone(l.getPhone());
+            s.setNotes(l.getNotes());
+            model.addAttribute("leadId", l.getId());
+            model.addAttribute("leadCourseId", l.getCourse() == null ? null : l.getCourse().getId());
+        });
         return form(model, s);
     }
 
@@ -76,10 +90,19 @@ public class AdminStudentController {
 
     @PostMapping("/save")
     public String save(@Valid @ModelAttribute("student") AppUser form, BindingResult result,
-                       @RequestParam(required = false) String password, Model model, RedirectAttributes ra) {
+                       @RequestParam(required = false) String password, @RequestParam(required = false) Long leadId,
+                       Model model, RedirectAttributes ra) {
+        model.addAttribute("leadId", leadId);
         if (result.hasErrors()) return form(model, form);
         try {
             AppUser saved = students.save(form, password);
+            if (leadId != null) leads.findById(leadId).ifPresent(l -> {
+                l.setStudent(saved);
+                l.setStage(com.lmscrm.domain.LeadStage.SIGNED);
+                leads.save(l);
+                if (l.getCourse() != null && !enrollments.existsByStudentIdAndCourseId(saved.getId(), l.getCourse().getId()))
+                    enrollments.save(new Enrollment(saved, l.getCourse()));
+            });
             ra.addFlashAttribute("success", "Saved " + saved.getFullName() + ".");
             return "redirect:/admin/students/" + saved.getId();
         } catch (IllegalArgumentException e) {
@@ -98,6 +121,8 @@ public class AdminStudentController {
         model.addAttribute("grades", grades.findByStudentIdOrderByGradedOnDesc(id));
         model.addAttribute("payments", payments.findByStudentIdOrderByDueDateDesc(id));
         model.addAttribute("notes", notes.findByStudentIdOrderByCreatedAtDesc(id));
+        java.util.Set<Long> courseIds = new java.util.HashSet<>(enrolled.stream().map(e -> e.getCourse().getId()).toList());
+        model.addAttribute("assignments", lms.assignmentsFor(s, courseIds));
         List<Long> enrolledIds = enrolled.stream().map(e -> e.getCourse().getId()).toList();
         model.addAttribute("availableCourses", courses.findAllByOrderByTitleAsc().stream()
                 .filter(c -> !enrolledIds.contains(c.getId())).toList());
@@ -150,7 +175,7 @@ public class AdminStudentController {
         for (StudentSummary r : analytics.allStudentSummaries()) {
             AppUser s = r.student();
             sb.append(csv(s.getFullName())).append(',').append(csv(s.getEmail())).append(',')
-              .append(csv(s.getPhone())).append(',').append(s.getStatus()).append(',')
+              .append(csv(s.getPhone())).append(',').append(s.getStatus() == null ? "" : s.getStatus().getLabel()).append(',')
               .append(r.courses()).append(',').append(r.averagePercent() == null ? "" : r.averagePercent()).append(',')
               .append(r.paid()).append(',').append(r.outstanding()).append(',').append(r.overduePayments()).append(',')
               .append(s.getCreatedAt().toLocalDate()).append('\n');

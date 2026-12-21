@@ -1,6 +1,6 @@
 package com.lmscrm.service;
 
-import com.lmscrm.domain.Material;
+import com.lmscrm.domain.StoredFile;
 import com.lmscrm.web.Downloads;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -42,7 +42,7 @@ public class LocalStorageService implements StorageService {
     }
 
     @Override
-    public ResponseEntity<?> download(Material m) {
+    public ResponseEntity<?> download(StoredFile m) {
         try {
             Resource r = new UrlResource(resolve(m.getStoredFileName()).toUri());
             if (!r.exists()) throw new NotFoundException("File");

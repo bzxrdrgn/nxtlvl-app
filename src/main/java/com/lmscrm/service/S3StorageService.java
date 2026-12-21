@@ -1,7 +1,7 @@
 package com.lmscrm.service;
 
 import com.lmscrm.config.StorageProperties;
-import com.lmscrm.domain.Material;
+import com.lmscrm.domain.StoredFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
@@ -134,7 +134,7 @@ public class S3StorageService implements StorageService {
     }
 
     @Override
-    public ResponseEntity<?> download(Material m) {
+    public ResponseEntity<?> download(StoredFile m) {
         String name = m.getOriginalFileName() == null ? "material" : m.getOriginalFileName();
         String disposition = ContentDisposition.attachment().filename(name, StandardCharsets.UTF_8).build().toString();
         var signed = presigner.presignGetObject(p -> p.signatureDuration(LINK_TTL)

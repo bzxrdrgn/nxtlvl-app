@@ -6,26 +6,43 @@ Written in Java 21 with Spring Boot 4, Spring Security, Spring Data JPA and serv
 
 ## What it does
 
-**Student portal** (`/student`)
-- My courses: every course the student is enrolled in, with announcements.
-- Course page: download learning materials (PDFs, slides, videos, zips, anything) and see grades and feedback for that course.
-- My grades, with overall average and letter grades.
-- My payments: what is paid, what is due, what is overdue.
+There are two sides. **Students** (clients) only see the learning side. **Admins** see everything: the CRM and the LMS.
+
+**Student side: learning portal** (`/student`)
+- My courses: each enrolled course, laid out in sections (weeks / modules) with embedded YouTube videos,
+  files to download, readings and assignments.
+- Assignments: hand in a written answer, a file, or both; re-submit until it is graded; see score and feedback.
+- My grades, color coded (green 80%+, yellow 60–79%, red below 60%).
 - Profile: update phone and address, change password.
+- No money or CRM data is shown to students.
 
-**Business console** (`/admin`)
-- Dashboard: student counts, leads, revenue collected, outstanding balance, overdue payments, average grade,
-  a 6-month revenue chart, average grade per course, and a list of students who need attention
-  (average below 60% or an overdue payment).
-- Students (CRM): search and filter by status (Lead, Active, Paused, Graduated, Dropped), add/edit, enroll in courses,
-  contact log (calls, emails, meetings), internal notes, CSV export.
-- Performance: one table with every student's courses, average, paid and outstanding amounts, and an at-risk flag.
-- Courses & materials: create courses, upload and delete learning materials, post course announcements.
-- Grades: record, edit and delete grades per student and course (score, max score, feedback). Only enrolled students can be graded.
-- Payments: record payments, mark as paid, filter by status, flag past-due payments as overdue.
-- Announcements to all students or a single course.
+**Admin side** (`/admin`)
+- Dashboard: active students, open leads, revenue and profit this month, what students owe, what is due to teachers,
+  hand-ins waiting for a grade, plus colored charts (revenue, payments by status, grades, students by status, sales pipeline).
+- CRM
+  - Students: status Active (green), Paused (yellow), Finished (blue), Cancelled (red); contact log, notes, CSV export.
+  - Sales leads: a pipeline board. Need to message (gray), Client reached (yellow), Signed contract (green),
+    Dismissed (red). A signed lead becomes a student in one click (and is enrolled in the course they chose).
+  - Student payments: Due / Overdue (red), Partial / in process (yellow), Received (green), Refund due, Refunded.
+  - Expenses & teacher pay: money going out, by category; unpaid teacher pay shows as "due to teachers".
+  - Finance analytics by week, month, quarter or year: revenue, expenses, refunds paid, profit, a trend chart,
+    and what is owed right now (by students, to teachers, refunds to students).
+- LMS
+  - Courses: sections, YouTube videos (any YouTube link works), files, readings and assignments (with an optional
+    homework file, due date and maximum score). Reorder with the arrows.
+  - To grade: every hand-in waiting for a grade. Each assignment also has a page with the whole class, so students
+    who handed in on paper can be graded too.
+  - Gradebook: manual grades for tests and exams, optionally tied to a section.
+  - Performance analytics by week, month, quarter, year or all time, per course and section: every student's average
+    and median, the group median, and results per course, section and test.
+  - Announcements to all students or a single course.
 
-Students can only download materials from courses they are enrolled in, and can never open `/admin`.
+Students can only open content of courses they are enrolled in, only see their own hand-ins, and can never open `/admin`.
+
+### Upgrading an existing database
+Tables and columns are added automatically on start. `SchemaUpgrade` also removes the database check constraints
+Hibernate puts on status columns (they would reject new statuses such as Partial) and renames old student statuses
+(Graduated becomes Finished, Dropped becomes Cancelled, Lead becomes Paused; leads now live in Sales leads).
 
 ## Run it
 
@@ -83,6 +100,6 @@ src/main/resources/templates/   Thymeleaf pages (admin/, student/, fragments/)
 
 - Online payments (Stripe Checkout) so students can pay their balance from the portal.
 - Email notifications for new materials, grades and overdue payments.
-- Assignments with student submissions, quizzes, and attendance.
+- Online quizzes and attendance.
 - Teacher role with access to only their own courses.
 - REST API (for a mobile app) alongside the web pages.

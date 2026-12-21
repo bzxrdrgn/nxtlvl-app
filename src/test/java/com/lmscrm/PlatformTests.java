@@ -30,6 +30,7 @@ class PlatformTests {
     @Autowired MaterialRepository materials;
     @Autowired com.lmscrm.repository.AppUserRepository users;
     @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
+    @Autowired com.lmscrm.repository.CourseSectionRepository sections;
 
     @Test
     void anonymousUsersAreSentToLogin() throws Exception {
@@ -48,16 +49,33 @@ class PlatformTests {
     void studentsCannotOpenTheBusinessSide() throws Exception {
         mvc.perform(get("/admin")).andExpect(status().isForbidden());
         mvc.perform(get("/admin/students")).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/leads")).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/analytics/finance")).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/courses")).andExpect(status().isForbidden());
+        // The payments page is CRM data and no longer part of the student side.
+        mvc.perform(get("/student/payments")).andExpect(status().isNotFound());
     }
 
     @Test
     @WithUserDetails("admin@lms.local")
     void adminPagesRender() throws Exception {
-        for (String url : List.of("/admin", "/admin/students", "/admin/performance", "/admin/courses",
+        for (String url : List.of("/admin", "/admin/students", "/admin/courses",
                 "/admin/grades", "/admin/payments", "/admin/announcements", "/admin/account",
-                "/admin/students/new", "/admin/courses/new", "/admin/grades/new", "/admin/payments/new")) {
+                "/admin/students/new", "/admin/courses/new", "/admin/grades/new", "/admin/payments/new",
+                "/admin/leads", "/admin/leads/new", "/admin/expenses", "/admin/expenses/new", "/admin/submissions",
+                "/admin/analytics/finance", "/admin/analytics/finance?by=week", "/admin/analytics/finance?by=quarter&date=2026-02-10",
+                "/admin/analytics/finance?by=year", "/admin/analytics/performance", "/admin/analytics/performance?by=all",
+                "/admin/analytics/performance?by=week", "/admin/analytics/performance?by=quarter", "/admin/analytics/performance?by=year")) {
             mvc.perform(get(url)).andExpect(status().isOk());
         }
+        for (var c : courses.findAll()) {
+            mvc.perform(get("/admin/courses/{id}", c.getId())).andExpect(status().isOk());
+            mvc.perform(get("/admin/analytics/performance?course=" + c.getId())).andExpect(status().isOk());
+        }
+        for (var s : users.findByRoleOrderByFullNameAsc(com.lmscrm.domain.Role.STUDENT)) {
+            mvc.perform(get("/admin/students/{id}", s.getId())).andExpect(status().isOk());
+        }
+        mvc.perform(get("/admin/performance")).andExpect(redirectedUrl("/admin/analytics/performance"));
         mvc.perform(get("/admin")).andExpect(content().string(containsString("Students who need attention")));
         mvc.perform(get("/admin/students/export.csv")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("alice@student.local")));
@@ -78,9 +96,10 @@ class PlatformTests {
     @Test
     void uploadedMaterialIsOnlyDownloadableByEnrolledStudents() throws Exception {
         Long javaId = courses.findAll().stream().filter(c -> c.getTitle().equals("Java Fundamentals")).findFirst().orElseThrow().getId();
+        Long sectionId = sections.findByCourseIdOrderByPositionAscIdAsc(javaId).getFirst().getId();
         MockMultipartFile file = new MockMultipartFile("file", "week1.pdf", "application/pdf", "PDF-BYTES".getBytes());
 
-        mvc.perform(multipart("/admin/courses/{id}/materials", javaId).file(file).param("title", "Week 1 slides")
+        mvc.perform(multipart("/admin/sections/{id}/items", sectionId).file(file).param("type", "FILE").param("title", "Week 1 slides")
                         .with(csrf()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("admin@lms.local").roles("ADMIN")))
                 .andExpect(status().is3xxRedirection());
 
@@ -102,7 +121,13 @@ class PlatformTests {
     void studentPortalRenders() throws Exception {
         mvc.perform(get("/student")).andExpect(status().isOk()).andExpect(content().string(containsString("Java Fundamentals")));
         mvc.perform(get("/student/grades")).andExpect(status().isOk()).andExpect(content().string(containsString("Midterm")));
-        mvc.perform(get("/student/payments")).andExpect(status().isOk());
+        mvc.perform(get("/student/assignments")).andExpect(status().isOk()).andExpect(content().string(containsString("Homework 1")));
+        Long javaId = courses.findAll().stream().filter(c -> c.getTitle().equals("Java Fundamentals")).findFirst().orElseThrow().getId();
+        mvc.perform(get("/student/courses/{id}", javaId)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("youtube-nocookie.com/embed/")))
+                .andExpect(content().string(containsString("Week 1")));
+        // The student side never shows money.
+        mvc.perform(get("/student")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("Amount due"))));
         mvc.perform(get("/student/profile")).andExpect(status().isOk());
     }
 }

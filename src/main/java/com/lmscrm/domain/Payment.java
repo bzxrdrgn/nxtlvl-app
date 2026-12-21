@@ -31,6 +31,13 @@ public class Payment {
     private LocalDate dueDate;
     private LocalDate paidOn;
 
+    /** For partial payments: how much has come in so far. */
+    private BigDecimal amountPaid;
+
+    /** For refunds: how much goes back to the student (defaults to what they paid). */
+    private BigDecimal refundAmount;
+    private LocalDate refundedOn;
+
     /** e.g. Card, Bank transfer, Cash. */
     private String method;
     private String reference;
@@ -60,6 +67,41 @@ public class Payment {
     public void setReference(String reference) { this.reference = reference; }
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
+
+    public BigDecimal getAmountPaid() { return amountPaid; }
+    public void setAmountPaid(BigDecimal amountPaid) { this.amountPaid = amountPaid; }
+    public BigDecimal getRefundAmount() { return refundAmount; }
+    public void setRefundAmount(BigDecimal refundAmount) { this.refundAmount = refundAmount; }
+    public LocalDate getRefundedOn() { return refundedOn; }
+    public void setRefundedOn(LocalDate refundedOn) { this.refundedOn = refundedOn; }
+
+    private static BigDecimal nz(BigDecimal v) { return v == null ? BigDecimal.ZERO : v; }
+
+    /** Money that actually came in from the student. */
+    public BigDecimal getReceived() {
+        return switch (status) {
+            case PAID -> nz(amount);
+            case PARTIAL, PENDING, OVERDUE -> nz(amountPaid).min(nz(amount));
+            case REFUND_DUE, REFUNDED -> amountPaid == null ? nz(amount) : amountPaid;
+        };
+    }
+
+    /** What the student still owes on this payment. */
+    public BigDecimal getBalanceDue() {
+        return switch (status) {
+            case PENDING, OVERDUE, PARTIAL -> nz(amount).subtract(nz(amountPaid)).max(BigDecimal.ZERO);
+            default -> BigDecimal.ZERO;
+        };
+    }
+
+    /** What goes (or went) back to the student. */
+    public BigDecimal getRefundTotal() {
+        if (status != PaymentStatus.REFUND_DUE && status != PaymentStatus.REFUNDED) return BigDecimal.ZERO;
+        return refundAmount == null ? getReceived() : refundAmount;
+    }
+
+    /** Status to show: pending payments past their due date show as overdue. */
+    public PaymentStatus getDisplayStatus() { return isEffectivelyOverdue() ? PaymentStatus.OVERDUE : status; }
 
     /** Pending payments past their due date count as overdue even before an admin marks them. */
     public boolean isEffectivelyOverdue() {

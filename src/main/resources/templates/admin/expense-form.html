@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Expense')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('expenses')}"></nav>
+<main class="main">
+    <h1 th:text="${expense.id == null} ? 'Add expense' : 'Edit expense'"></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <form class="card" th:action="@{/admin/expenses/save}" method="post">
+        <input type="hidden" name="id" th:value="${expense.id}">
+        <div class="grid2">
+            <div><label>Category</label><select name="category">
+                <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}" th:selected="${c == expense.category}"></option></select></div>
+            <div><label>Paid to (teacher, company…)</label><input name="payee" th:value="${expense.payee}"></div>
+            <div><label>What for</label><input name="description" th:value="${expense.description}" placeholder="December lessons, office rent…"></div>
+            <div><label>Course (optional)</label><select name="courseId"><option value="">None</option>
+                <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.title}" th:selected="${expense.course != null and c.id == expense.course.id}"></option></select></div>
+            <div><label>Amount</label><input type="number" step="0.01" min="0.01" name="amount" th:value="${expense.amount}" required></div>
+            <div><label>Currency</label><input name="currency" th:value="${expense.currency}" maxlength="3"></div>
+            <div><label>Due date</label><input type="date" name="dueDate" th:value="${expense.dueDate}"></div>
+            <div><label>Paid on</label><input type="date" name="paidOn" th:value="${expense.paidOn}"></div>
+        </div>
+        <label><input type="checkbox" name="paid" value="true" th:checked="${expense.paid}"> Already paid (leave unticked if it is still due)</label>
+        <p><button class="btn">Save</button> <a class="btn sec" th:href="@{/admin/expenses}">Cancel</a></p>
+    </form>
+</main></div></body></html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sales leads')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('leads')}"></nav>
+<main class="main" style="max-width:1400px">
+    <h1>Sales leads <a class="btn right" th:href="@{/admin/leads/new}">Add lead</a></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <p class="muted">Potential clients, from first contact to a signed contract. Move a card with the buttons on it.
+        Once someone signs, create their student account from the card.</p>
+    <div class="board">
+        <div class="col" th:each="col : ${columns}" th:with="st=${col.stage()}" th:classappend="'k-' + ${col.stage().color}">
+            <strong><span class="dot" th:classappend="'f-' + ${st.color}"></span><span th:text="${st.label}"></span></strong>
+            <span class="muted" th:text="'(' + ${col.leads().size()} + ')'"></span>
+            <p class="muted" th:if="${col.leads().isEmpty()}" style="font-size:13px">Nobody here.</p>
+            <div class="lead" th:each="l : ${col.leads()}">
+                <a th:href="@{/admin/leads/{id}/edit(id=${l.id})}"><strong th:text="${l.fullName}"></strong></a>
+                <div class="muted" th:if="${l.course}" th:text="${l.course.title}"></div>
+                <div th:if="${l.email}"><a th:href="'mailto:' + ${l.email}" th:text="${l.email}"></a></div>
+                <div th:if="${l.phone}" th:text="${l.phone}"></div>
+                <div class="muted" th:if="${l.source}" th:text="'Source: ' + ${l.source}"></div>
+                <div class="muted pre" th:if="${l.notes}" th:text="${l.notes}" style="font-size:13px;margin-top:4px"></div>
+                <small class="muted" th:text="'Since ' + ${#temporals.format(l.stageChangedAt, 'd MMM')}"></small>
+                <div class="actions"><small class="muted" style="width:100%">Move to:</small>
+                    <form class="inline" method="post" th:each="to : ${stages}" th:if="${to != l.stage}" th:action="@{/admin/leads/{id}/stage(id=${l.id},stage=${to})}">
+                        <button class="btn sec sm" th:title="'Move to ' + ${to.label}"><span class="dot" th:classappend="'f-' + ${to.color}"></span><span th:text="${to.label}"></span></button></form>
+                </div>
+                <div class="actions" th:if="${l.stage.name() == 'SIGNED'}">
+                    <a th:if="${l.student == null}" class="btn sm" th:href="@{/admin/students/new(fromLead=${l.id})}">Create student account</a>
+                    <a th:if="${l.student != null}" th:href="@{/admin/students/{id}(id=${l.student.id})}">Student profile &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main></div></body></html>

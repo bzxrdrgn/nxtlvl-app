@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Finance analytics')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: adminNav('finance')}"></nav>
+<main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
+    <h1>Finance analytics</h1>
+    <div th:replace="~{fragments/layout :: periodbar('/admin/analytics/finance', ${p}, '')}"></div>
+
+    <div class="stats">
+        <div class="stat k-green"><div class="n" th:text="${M.format(f.revenue)}"></div><div class="l">Revenue (payments received)</div></div>
+        <div class="stat k-red"><div class="n" th:text="${M.format(f.expensesPaid)}"></div><div class="l">Expenses paid</div></div>
+        <div class="stat k-purple"><div class="n" th:text="${M.format(f.refundsPaid)}"></div><div class="l">Refunds paid out</div></div>
+        <div class="stat" th:classappend="'k-' + ${f.profitColor()}"><div class="n" th:classappend="'t-' + ${f.profitColor()}" th:text="${M.format(f.profit())}"></div><div class="l">Profit</div></div>
+    </div>
+
+    <div class="card">
+        <h2>Revenue and expenses by <span th:text="${p.granularity().label.toLowerCase()}"></span></h2>
+        <div class="legend" style="margin-bottom:6px">
+            <span><span class="dot f-green"></span>Revenue</span><span><span class="dot f-red"></span>Expenses &amp; refunds</span>
+            <span class="muted">Number above each label: profit (green when positive, red when negative)</span></div>
+        <div th:replace="~{fragments/layout :: columns(${trend})}"></div>
+    </div>
+
+    <div class="row">
+        <div class="card">
+            <h2>Expenses in this period</h2>
+            <table>
+                <tr th:each="e : ${f.expensesByCategory}" th:if="${e.value.signum() > 0}">
+                    <td th:text="${e.key.label}"></td><td class="num" th:text="${M.format(e.value)}"></td></tr>
+                <tr><th>Total</th><th class="num" th:text="${M.format(f.expensesPaid)}"></th></tr>
+            </table>
+            <p class="muted" style="margin-top:10px">Teacher pay in this period: <strong th:text="${M.format(f.teacherPayPaid)}"></strong></p>
+        </div>
+        <div class="card">
+            <h2>Owed right now</h2>
+            <table>
+                <tr><td><span class="dot f-red"></span>Payments due by students</td><td class="num t-red" th:text="${M.format(f.studentsOwe)}"></td></tr>
+                <tr><td style="padding-left:24px" class="muted">of which overdue</td><td class="num" th:text="${M.format(f.studentsOverdue)}"></td></tr>
+                <tr><td><span class="dot f-red"></span>Payments due to teachers</td><td class="num t-red" th:text="${M.format(f.teachersDue)}"></td></tr>
+                <tr><td><span class="dot f-gray"></span>Other bills due</td><td class="num" th:text="${M.format(f.otherBillsDue)}"></td></tr>
+                <tr><td><span class="dot f-purple"></span>Refunds due to students</td><td class="num" th:text="${M.format(f.refundsDue)}"></td></tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="card">
+            <h2>Students who owe</h2>
+            <p class="muted" th:if="${studentDebts.isEmpty()}">Nobody owes anything.</p>
+            <table th:unless="${studentDebts.isEmpty()}">
+                <tr><th>Student</th><th>For</th><th>Due</th><th class="num">Owes</th></tr>
+                <tr th:each="o : ${studentDebts}"><td><a th:href="@{${o.link()}}" th:text="${o.who()}"></a></td><td th:text="${o.what()}"></td>
+                    <td><span class="badge" th:classappend="'c-' + ${o.color()}" th:text="${o.due()} ?: '–'"></span></td>
+                    <td class="num" th:text="${M.format(o.amount())}"></td></tr>
+            </table>
+        </div>
+        <div class="card">
+            <h2>Teachers to pay</h2>
+            <p class="muted" th:if="${teacherDebts.isEmpty()}">All teachers are paid. <a th:href="@{/admin/expenses/new(category=TEACHER)}">Record a teacher payment</a></p>
+            <table th:unless="${teacherDebts.isEmpty()}">
+                <tr><th>Teacher</th><th>For</th><th>Due</th><th class="num">Amount</th></tr>
+                <tr th:each="o : ${teacherDebts}"><td><a th:href="@{${o.link()}}" th:text="${o.who()}"></a></td><td th:text="${o.what()}"></td>
+                    <td th:text="${o.due()}"></td><td class="num" th:text="${M.format(o.amount())}"></td></tr>
+            </table>
+            <h2 style="margin-top:18px">Refunds to send</h2>
+            <p class="muted" th:if="${refundDebts.isEmpty()}">No refunds due.</p>
+            <table th:unless="${refundDebts.isEmpty()}">
+                <tr><th>Student</th><th>For</th><th class="num">Amount</th></tr>
+                <tr th:each="o : ${refundDebts}"><td><a th:href="@{${o.link()}}" th:text="${o.who()}"></a></td><td th:text="${o.what()}"></td>
+                    <td class="num" th:text="${M.format(o.amount())}"></td></tr>
+            </table>
+        </div>
+    </div>
+    <p class="muted">Money is counted on the day it moved: revenue when a payment was received, expenses when they were paid,
+        refunds when they were sent. "Owed right now" is as of today, whatever period is selected.</p>
+</main></div></body></html>
