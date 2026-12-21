@@ -120,13 +120,24 @@ class PlatformTests {
     @Test
     @WithUserDetails("alice@student.local")
     void studentPortalRenders() throws Exception {
-        mvc.perform(get("/student")).andExpect(status().isOk()).andExpect(content().string(containsString("Java Fundamentals")));
+        // Dashboard: key figures at a glance.
+        mvc.perform(get("/student")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Average grade")))
+                .andExpect(content().string(containsString("Homework 1")));
+        // My courses: only the courses Alice is registered on, with no grades or assignments.
+        mvc.perform(get("/student/courses")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Java Fundamentals")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("SQL"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Midterm"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Homework 1"))));
         mvc.perform(get("/student/grades")).andExpect(status().isOk()).andExpect(content().string(containsString("Midterm")));
         mvc.perform(get("/student/assignments")).andExpect(status().isOk()).andExpect(content().string(containsString("Homework 1")));
         Long javaId = courses.findAll().stream().filter(c -> c.getTitle().equals("Java Fundamentals")).findFirst().orElseThrow().getId();
         mvc.perform(get("/student/courses/{id}", javaId)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("youtube-nocookie.com/embed/")))
-                .andExpect(content().string(containsString("Week 1")));
+                .andExpect(content().string(containsString("Week 1")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Midterm"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Homework 1"))));
         // The student side never shows money.
         mvc.perform(get("/student")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("Amount due"))));
         mvc.perform(get("/student/profile")).andExpect(status().isOk());
