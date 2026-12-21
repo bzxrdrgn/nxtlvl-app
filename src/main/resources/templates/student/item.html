@@ -4,7 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: studentNav('assignments')}"></nav>
 <main class="main">
-    <p class="muted"><a th:href="@{/student/courses/{id}(id=${course.id})} + '#section-' + ${item.section.id}" th:text="${course.title} + ' · ' + ${item.section.title}"></a></p>
+    <nav th:replace="~{fragments/layout :: crumbs(${item.title})}"></nav>
     <h1><span th:text="${item.title}"></span> <span class="badge c-purple" th:if="${item.exam}">Exam</span></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="card">

@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="${side == 'admin'} ? ~{fragments/layout :: adminNav('')} : (${side == 'teacher'} ? ~{fragments/layout :: teacherNav('')} : ~{fragments/layout :: studentNav('')})"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Search')}"></nav>
     <h1>Search</h1>
     <form class="toolbar" method="get" th:action="@{/__${side}__/search}">
         <input type="search" name="q" th:value="${q}" placeholder="Students, courses, pages…" style="width:420px;max-width:100%" autofocus>

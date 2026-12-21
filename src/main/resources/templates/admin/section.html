@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${sv.section().title})}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: lmsNav('courses')}"></nav>
+<main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs(${sv.section().title})}"></nav>
+    <h1><span th:text="${sv.section().title}"></span>
+        <small class="muted" style="font-size:14px;font-weight:500" th:text="'Section ' + ${sp.number()} + ' of ' + ${sp.total()}"></small></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <p class="muted" th:if="${sv.section().description}" th:text="${sv.section().description}"></p>
+    <p class="muted" th:if="${sv.items().isEmpty()}">This section is empty. Add a video, file, assignment or reading below.</p>
+
+    <div class="section">
+        <div class="item" th:each="it, ist : ${sv.items()}" th:id="'item-' + ${it.id}">
+            <div style="flex:1;min-width:0">
+                <span class="kind" th:text="${it.kindLabel}"></span>
+                <strong th:text="${it.title}"></strong>
+                <span th:if="${it.assignment}" class="muted">
+                    · out of <span th:text="${#numbers.formatDecimal(it.maxScoreOrDefault, 1, 0)}"></span>
+                    <span th:if="${it.dueDate}"> · due <span th:text="${#temporals.format(it.dueDate, 'd MMM yyyy')}"></span></span></span>
+                <div th:if="${it.body}" class="muted"><th:block th:replace="~{fragments/layout :: rich(${it.bodyParts}, ${it.title})}"></th:block></div>
+                <th:block th:if="${it.youtubeId}"><div th:replace="~{fragments/layout :: yt(${it.youtubeId}, ${it.title})}"></div></th:block>
+                <th:block th:if="${it.material}">
+                    <th:block th:if="${it.material.pdf}"><div th:replace="~{fragments/layout :: pdf(@{__${base}__/courses/materials/{id}/download(id=${it.material.id})}, ${it.material.originalFileName})}"></div></th:block>
+                    <div th:unless="${it.material.pdf}"><a th:href="@{__${base}__/courses/materials/{id}/download(id=${it.material.id})}" th:text="${it.material.originalFileName}"></a>
+                        <small class="muted" th:text="${it.material.readableSize}"></small></div>
+                </th:block>
+                <details style="margin-top:6px">
+                    <summary>Edit</summary>
+                    <form method="post" th:action="@{__${base}__/items/{id}/edit(id=${it.id})}">
+                        <label>Title</label><input name="title" th:value="${it.title}" required>
+                        <label th:text="${it.type.name() == 'VIDEO'} ? 'YouTube link' : 'YouTube video (optional, leave empty for none)'">YouTube link</label>
+                        <input name="youtube" th:value="${it.watchUrl}" placeholder="https://www.youtube.com/watch?v=…">
+                        <label th:text="${it.assignment} ? 'Instructions' : 'Text'">Text</label><textarea name="body" th:text="${it.body}"></textarea>
+                        <label th:if="${it.assignment}"><input type="checkbox" name="exam" value="true" th:checked="${it.exam}"> This is an exam</label>
+                        <div class="grid2" th:if="${it.assignment}">
+                            <div><label>Due date</label><input type="date" name="dueDate" th:value="${it.dueDate}"></div>
+                            <div><label>Maximum score</label><input type="number" step="0.5" min="1" name="maxScore" th:value="${it.maxScoreOrDefault}"></div>
+                        </div>
+                        <p><button class="btn sm">Save</button></p>
+                    </form>
+                </details>
+            </div>
+            <div style="white-space:nowrap">
+                <a class="btn sm" th:if="${it.assignment}" th:href="@{__${base}__/items/{id}(id=${it.id})}">Hand-ins &amp; grading</a>
+                <form class="inline" method="post" th:action="@{__${base}__/items/{id}/move(id=${it.id},by=-1)}" th:unless="${ist.first}"><button class="btn sec sm" title="Move up">&uarr;</button></form>
+                <form class="inline" method="post" th:action="@{__${base}__/items/{id}/move(id=${it.id},by=1)}" th:unless="${ist.last}"><button class="btn sec sm" title="Move down">&darr;</button></form>
+                <form class="inline" method="post" th:action="@{__${base}__/items/{id}/delete(id=${it.id})}"
+                      onsubmit="return confirm('Delete this? Hand-ins for it are deleted too.')"><button class="btn danger sm">Delete</button></form>
+            </div>
+        </div>
+        <div class="item" style="display:block">
+            <details>
+                <summary>+ Add a YouTube video</summary>
+                <form method="post" th:action="@{__${base}__/sections/{id}/items(id=${sv.section().id})}">
+                    <input type="hidden" name="type" value="VIDEO">
+                    <div class="grid2">
+                        <div><label>YouTube link</label><input name="youtube" placeholder="https://www.youtube.com/watch?v=..." required></div>
+                        <div><label>Title</label><input name="title" placeholder="Lesson 1: Introduction"></div>
+                    </div>
+                    <label>Description (optional)</label><textarea name="body"></textarea>
+                    <p><button class="btn sm">Add video</button></p>
+                </form>
+            </details>
+            <details>
+                <summary>+ Add a file (slides, PDF, homework sheet…)</summary>
+                <form method="post" enctype="multipart/form-data" class="upload-form" th:action="@{__${base}__/sections/{id}/items(id=${sv.section().id})}"
+                      th:attr="data-direct=${directUpload},data-presign=@{/files/presign}">
+                    <input type="hidden" name="type" value="FILE">
+                    <div class="grid2">
+                        <div><label>File</label><input type="file" name="file" required></div>
+                        <div><label>Title (optional)</label><input name="title" placeholder="Defaults to the file name"></div>
+                    </div>
+                    <label>Description (optional)</label><textarea name="body"></textarea>
+                    <p><button class="btn sm">Upload</button> <span class="muted upload-status"></span></p>
+                </form>
+            </details>
+            <details>
+                <summary>+ Add an assignment (students hand in an answer or a file)</summary>
+                <form method="post" enctype="multipart/form-data" class="upload-form" th:action="@{__${base}__/sections/{id}/items(id=${sv.section().id})}"
+                      th:attr="data-direct=${directUpload},data-presign=@{/files/presign}">
+                    <input type="hidden" name="type" value="ASSIGNMENT">
+                    <label>Title</label><input name="title" placeholder="Homework 1" required>
+                    <label>Instructions</label><textarea name="body" placeholder="Paste a YouTube link on its own line to show the video here."></textarea>
+                    <label>YouTube video (optional)</label><input name="youtube" placeholder="https://www.youtube.com/watch?v=…">
+                    <label><input type="checkbox" name="exam" value="true"> This is an exam (shown as an exam deadline on the calendar)</label>
+                    <div class="grid2">
+                        <div><label>Due date (optional)</label><input type="date" name="dueDate"></div>
+                        <div><label>Maximum score</label><input type="number" step="0.5" min="1" name="maxScore" value="100"></div>
+                        <div><label>Homework file (optional)</label><input type="file" name="file"></div>
+                    </div>
+                    <p><button class="btn sm">Add assignment</button> <span class="muted upload-status"></span></p>
+                </form>
+            </details>
+            <details>
+                <summary>+ Add a reading (text)</summary>
+                <form method="post" th:action="@{__${base}__/sections/{id}/items(id=${sv.section().id})}">
+                    <input type="hidden" name="type" value="TEXT">
+                    <label>Title</label><input name="title" required>
+                    <label>Text</label><textarea name="body" style="min-height:140px" placeholder="Paste a YouTube link on its own line to show the video here."></textarea>
+                    <label>YouTube video (optional)</label><input name="youtube" placeholder="https://www.youtube.com/watch?v=…">
+                    <p><button class="btn sm">Add reading</button></p>
+                </form>
+            </details>
+            <details>
+                <summary>Rename this section</summary>
+                <form method="post" th:action="@{__${base}__/sections/{id}/edit(id=${sv.section().id})}">
+                    <label>Title</label><input name="title" th:value="${sv.section().title}" required>
+                    <label>Description</label><input name="description" th:value="${sv.section().description}">
+                    <p><button class="btn sm">Save</button></p>
+                </form>
+            </details>
+        </div>
+    </div>
+
+
+    <div th:replace="~{fragments/layout :: secnav(${sp}, ${base})}"></div>
+    <form method="post" style="margin-top:18px" th:action="@{__${base}__/sections/{id}/delete(id=${sv.section().id})}"
+          onsubmit="return confirm('Delete this section with all its content and hand-ins? Grades already given are kept.')">
+        <button class="btn danger sm">Delete this section</button></form>
+    <script th:src="@{/js/direct-upload.js}" defer></script>
+</main></div></body></html>

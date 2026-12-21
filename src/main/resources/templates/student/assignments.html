@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: studentNav('assignments')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Assignments')}"></nav>
     <h1>Assignments</h1>
     <div class="card">
         <p class="muted" th:if="${rows.isEmpty()}">No assignments yet.</p>

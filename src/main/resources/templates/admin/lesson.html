@@ -4,7 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: lmsNav('courses')}"></nav>
 <main class="main">
-    <p class="muted"><a th:href="@{__${base}__/courses/{id}/lessons(id=${course.id})}" th:text="'← ' + ${course.title} + ' · Lessons'"></a></p>
+    <nav th:replace="~{fragments/layout :: crumbs(${lesson.title})}"></nav>
     <h1><span th:text="${lesson.title}"></span>
         <span class="badge c-blue" th:text="${#temporals.format(lesson.date, 'EEE d MMM yyyy')} + (${lesson.timeLabel != ''} ? ' · ' + ${lesson.timeLabel} : '')"></span></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>

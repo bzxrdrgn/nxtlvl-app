@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('perf')}"></nav>
 <main class="main" th:with="extra=(${courseId} != null ? '&course=' + ${courseId} : '') + (${sectionId} != null ? '&section=' + ${sectionId} : '')">
+    <nav th:replace="~{fragments/layout :: crumbs('Performance analytics')}"></nav>
     <h1>Student performance</h1>
     <div class="periodbar">
         <div class="tabs">

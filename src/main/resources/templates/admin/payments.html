@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('finances')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Payments')}"></nav>
     <h1>Payments <a class="btn right" th:href="@{/admin/payments/new}">Record payment</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="toolbar" method="get">

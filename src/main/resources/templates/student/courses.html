@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: studentNav('courses')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('My courses')}"></nav>
     <h1>My courses</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="card" th:if="${cards.isEmpty()}"><p class="muted">You are not registered on any course yet.</p></div>

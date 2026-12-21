@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('finances')}"></nav>
 <main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
+    <nav th:replace="~{fragments/layout :: crumbs('Finances')}"></nav>
     <h1>Finances
         <span class="right">
             <a class="btn sm" th:href="@{/admin/payments/new}">Add student payment</a>

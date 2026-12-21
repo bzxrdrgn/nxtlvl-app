@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: teacherNav('courses')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Course')}"></nav>
     <h1 th:text="${course.id == null} ? 'Create course' : 'Edit course'"></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="card" th:action="@{/teacher/courses/save}" method="post">

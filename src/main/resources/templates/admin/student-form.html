@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('students')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Student')}"></nav>
     <h1 th:text="${student.id == null} ? 'Add student' : 'Edit ' + ${student.fullName}"></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <form class="card" th:action="@{/admin/students/save}" th:object="${student}" method="post">

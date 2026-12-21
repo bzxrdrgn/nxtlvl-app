@@ -34,7 +34,36 @@ public class LmsService {
     }
 
     /** A section with its content, in order. */
-    public record SectionView(CourseSection section, List<ContentItem> items) {}
+    public record SectionView(CourseSection section, List<ContentItem> items) {
+        /** What the section holds, e.g. "2 videos · 1 file · 1 exam". */
+        public String summary() {
+            if (items.isEmpty()) return "Nothing added yet";
+            long videos = items.stream().filter(i -> i.getType() == ContentType.VIDEO).count();
+            long files = items.stream().filter(i -> i.getType() == ContentType.FILE).count();
+            long readings = items.stream().filter(i -> i.getType() == ContentType.TEXT).count();
+            long exams = items.stream().filter(ContentItem::isExam).count();
+            long assignments = items.stream().filter(ContentItem::isAssignment).count() - exams;
+            List<String> parts = new ArrayList<>();
+            if (videos > 0) parts.add(videos + (videos == 1 ? " video" : " videos"));
+            if (files > 0) parts.add(files + (files == 1 ? " file" : " files"));
+            if (readings > 0) parts.add(readings + (readings == 1 ? " reading" : " readings"));
+            if (assignments > 0) parts.add(assignments + (assignments == 1 ? " assignment" : " assignments"));
+            if (exams > 0) parts.add(exams + (exams == 1 ? " exam" : " exams"));
+            return String.join(" \u00b7 ", parts);
+        }
+    }
+
+    /** One section with its neighbours, for the section page's previous/next links. */
+    public record SectionPage(SectionView view, CourseSection previous, CourseSection next, int number, int total) {}
+
+    /** The section page: the section's content plus the sections before and after it. */
+    public SectionPage sectionPage(List<SectionView> outline, Long sectionId) {
+        for (int i = 0; i < outline.size(); i++)
+            if (outline.get(i).section().getId().equals(sectionId))
+                return new SectionPage(outline.get(i), i > 0 ? outline.get(i - 1).section() : null,
+                        i < outline.size() - 1 ? outline.get(i + 1).section() : null, i + 1, outline.size());
+        throw new NotFoundException("Section");
+    }
 
     public List<SectionView> outline(Long courseId) {
         Map<Long, List<ContentItem>> bySection = new HashMap<>();

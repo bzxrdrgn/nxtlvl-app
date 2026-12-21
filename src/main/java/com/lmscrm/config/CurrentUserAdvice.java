@@ -22,6 +22,12 @@ public class CurrentUserAdvice {
         return path.startsWith("/teacher") ? "/teacher" : "/admin";
     }
 
+    /** Breadcrumb trail from the page's address; pages inside a course replace it with a fuller one. */
+    @ModelAttribute("crumbs")
+    public java.util.List<com.lmscrm.web.Crumbs.Crumb> crumbs(jakarta.servlet.http.HttpServletRequest request) {
+        return com.lmscrm.web.Crumbs.forPath(request.getRequestURI().substring(request.getContextPath().length()));
+    }
+
     @ModelAttribute("me")
     public AppUser me(Authentication auth) {
         if (auth == null || auth instanceof AnonymousAuthenticationToken) return null;

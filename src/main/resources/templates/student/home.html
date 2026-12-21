@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: studentNav('home')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Dashboard')}"></nav>
     <h1>Welcome back, <span th:text="${me.fullName}"></span></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
 

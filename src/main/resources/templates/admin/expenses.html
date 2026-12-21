@@ -4,6 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('finances')}"></nav>
 <main class="main">
+    <nav th:replace="~{fragments/layout :: crumbs('Expenses')}"></nav>
     <h1>Expenses &amp; teacher pay
         <span class="right"><a class="btn sec" th:href="@{/admin/expenses/new(category=TEACHER)}">Add teacher payment</a>
         <a class="btn" th:href="@{/admin/expenses/new}">Add expense</a></span></h1>

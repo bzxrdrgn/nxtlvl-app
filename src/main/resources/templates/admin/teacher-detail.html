@@ -4,7 +4,7 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: adminNav('teachers')}"></nav>
 <main class="main" th:with="M=${T(com.lmscrm.service.Charts.Money)}">
-    <p class="muted"><a th:href="@{/admin/teachers}">&larr; Teachers</a></p>
+    <nav th:replace="~{fragments/layout :: crumbs(${t.fullName})}"></nav>
     <h1><span th:text="${t.fullName}"></span>
         <a class="btn sec sm right" th:href="@{/admin/teachers/{id}/edit(id=${t.id})}">Edit</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
