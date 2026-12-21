@@ -66,7 +66,8 @@ public class AnalyticsService {
                             Double averageGrade, BigDecimal revenueThisMonth, BigDecimal profitThisMonth,
                             BigDecimal studentsOwe, BigDecimal teachersDue,
                             Breakdown studentStatus, Breakdown leadPipeline, Breakdown paymentStatus, Breakdown gradeBands,
-                            Columns revenueTrend, List<StudentSummary> atRisk) {
+                            Columns revenueTrend, List<StudentSummary> atRisk, List<Figure> figures) {
+        public List<String> groups() { return Charts.groupsOf(figures); }
         public String averageGradeLabel() { return averageGrade == null ? "–" : String.format("%.1f%%", averageGrade); }
         public String averageGradeColor() { return GradeBand.colorOf(averageGrade); }
     }
@@ -103,11 +104,37 @@ public class AnalyticsService {
         List<StudentSummary> atRisk = studentList.stream().map(this::summarize).filter(StudentSummary::atRisk).toList();
         long openLeads = allLeads.stream().filter(l -> l.getStage() == LeadStage.TO_CONTACT || l.getStage() == LeadStage.REACHED).count();
 
+        long toGrade = submissions.countByGradeIsNull();
+        List<Figure> figs = new ArrayList<>();
+        String S = "Students", L = "Sales", F = "Finance", E = "Learning";
+        figs.add(Figure.of(S, "All students", String.valueOf(studentList.size()), "gray", "/admin/students"));
+        for (StudentStatus st : StudentStatus.values())
+            figs.add(Figure.of(S, st.getLabel() + " students", String.valueOf(studentList.stream().filter(u -> u.getStatus() == st).count()),
+                    st.getColor(), "/admin/students?status=" + st.name()));
+        figs.add(Figure.of(S, "Students who need attention", String.valueOf(atRisk.size()), atRisk.isEmpty() ? "green" : "red", "#attention")
+                .withNote("Average below 60% or an overdue payment"));
+        for (LeadStage st : LeadStage.values())
+            figs.add(Figure.of(L, st.getLabel(), String.valueOf(allLeads.stream().filter(l -> l.getStage() == st).count()), st.getColor(), "/admin/leads"));
+        figs.add(Figure.of(F, "Revenue this month", Money.format(f.revenue()), "green", "/admin/analytics/finance"));
+        figs.add(Figure.of(F, "Expenses paid this month", Money.format(f.expensesPaid()), "red", "/admin/expenses?show=paid"));
+        figs.add(Figure.of(F, "Profit this month", Money.format(f.profit()), f.profitColor(), "/admin/analytics/finance"));
+        figs.add(Figure.of(F, "Students owe", Money.format(f.studentsOwe()), f.studentsOwe().signum() > 0 ? "red" : "green", "/admin/payments"));
+        figs.add(Figure.of(F, "Overdue student payments", Money.format(f.studentsOverdue()), f.studentsOverdue().signum() > 0 ? "red" : "green", "/admin/payments?status=OVERDUE"));
+        figs.add(Figure.of(F, "Partial payments still open", Money.format(sum(allPayments.stream()
+                .filter(p -> p.getStatus() == PaymentStatus.PARTIAL).map(Payment::getBalanceDue))), "yellow", "/admin/payments?status=PARTIAL"));
+        figs.add(Figure.of(F, "Due to teachers", Money.format(f.teachersDue()), f.teachersDue().signum() > 0 ? "red" : "green", "/admin/expenses?category=TEACHER&show=due"));
+        figs.add(Figure.of(F, "Refunds due to students", Money.format(f.refundsDue()), "purple", "/admin/payments?status=REFUND_DUE"));
+        figs.add(Figure.of(E, "Courses", String.valueOf(courses.count()), "gray", "/admin/courses"));
+        figs.add(Figure.of(E, "Hand-ins to grade", String.valueOf(toGrade), toGrade > 0 ? "blue" : "green", "/admin/submissions"));
+        figs.add(Figure.of(E, "Average grade", avg == null ? "–" : String.format("%.1f%%", avg), GradeBand.colorOf(avg), "/admin/analytics/performance"));
+        for (GradeBand b : GradeBand.values())
+            figs.add(Figure.of(E, b.getLabel() + " grades", String.valueOf(allGrades.stream().filter(g -> g.getBand() == b).count()), b.getColor(), "/admin/analytics/performance?by=all"));
+
         return new Dashboard(studentList.size(),
                 studentList.stream().filter(u -> u.getStatus() == StudentStatus.ACTIVE).count(),
-                openLeads, courses.count(), submissions.countByGradeIsNull(), avg,
+                openLeads, courses.count(), toGrade, avg,
                 f.revenue(), f.profit(), f.studentsOwe(), f.teachersDue(),
-                studentStatus, pipeline, paymentStatus, bands, trend, atRisk);
+                studentStatus, pipeline, paymentStatus, bands, trend, atRisk, figs);
     }
 
     private static Breakdown gradeBands(List<Grade> list) {
@@ -127,6 +154,27 @@ public class AnalyticsService {
                           BigDecimal studentsOwe, BigDecimal studentsOverdue, BigDecimal teachersDue,
                           BigDecimal otherBillsDue, BigDecimal refundsDue) {
         public BigDecimal profit() { return revenue.subtract(refundsPaid).subtract(expensesPaid); }
+
+        /** The period's numbers and what is owed now, as one list. */
+        public List<Figure> figures() {
+            String P = "This period", O = "Owed right now";
+            List<Figure> l = new ArrayList<>();
+            l.add(Figure.of(P, "Revenue (payments received)", Money.format(revenue), "green", null));
+            l.add(Figure.of(P, "Expenses paid", Money.format(expensesPaid), "red", "/admin/expenses?show=paid"));
+            for (var e : expensesByCategory.entrySet())
+                if (e.getValue().signum() > 0)
+                    l.add(Figure.of(P, "Expenses: " + e.getKey().getLabel(), Money.format(e.getValue()), "orange", "/admin/expenses?category=" + e.getKey().name()));
+            l.add(Figure.of(P, "Refunds paid out", Money.format(refundsPaid), "purple", "/admin/payments?status=REFUNDED"));
+            l.add(Figure.of(P, "Profit", Money.format(profit()), profitColor(), null).withNote("Revenue minus expenses and refunds"));
+            l.add(Figure.of(O, "Payments due by students", Money.format(studentsOwe), studentsOwe.signum() > 0 ? "red" : "green", "#students-owe"));
+            l.add(Figure.of(O, "of which overdue", Money.format(studentsOverdue), studentsOverdue.signum() > 0 ? "red" : "green", "/admin/payments?status=OVERDUE"));
+            l.add(Figure.of(O, "Payments due to teachers", Money.format(teachersDue), teachersDue.signum() > 0 ? "red" : "green", "#teachers"));
+            l.add(Figure.of(O, "Other bills due", Money.format(otherBillsDue), otherBillsDue.signum() > 0 ? "orange" : "green", "/admin/expenses?show=due"));
+            l.add(Figure.of(O, "Refunds due to students", Money.format(refundsDue), "purple", "#refunds"));
+            return l;
+        }
+
+        public List<String> groups() { return Charts.groupsOf(figures()); }
         public String profitColor() { return profit().signum() < 0 ? "red" : "green"; }
     }
 
@@ -208,6 +256,20 @@ public class AnalyticsService {
                               Stats overall, Double groupMedian, Breakdown bands,
                               List<Stats> students, List<Stats> byCourse, List<Stats> bySection, List<Stats> byTest,
                               Columns trend) {
+        public List<Figure> figures() {
+            String G = "Overall";
+            List<Figure> l = new ArrayList<>();
+            l.add(Figure.of(G, "Grades", String.valueOf(gradeCount), "gray", null));
+            l.add(Figure.of(G, "Average grade", overall.averageLabel(), overall.getColor(), null));
+            l.add(Figure.of(G, "Group median", groupMedianLabel(), groupMedianColor(), null).withNote("Median of the students' averages"));
+            l.add(Figure.of(G, "Median of all grades", overall.medianLabel(), overall.getMedianColor(), null));
+            for (Segment s : bands.segments())
+                l.add(Figure.of("Distribution", s.label() + " grades", s.display(), s.color(), null));
+            return l;
+        }
+
+        public List<String> groups() { return Charts.groupsOf(figures()); }
+
         public String groupMedianLabel() { return groupMedian == null ? "–" : String.format("%.1f%%", groupMedian); }
         public String groupMedianColor() { return GradeBand.colorOf(groupMedian); }
     }

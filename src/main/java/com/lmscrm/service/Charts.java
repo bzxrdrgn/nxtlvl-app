@@ -38,6 +38,19 @@ public final class Charts {
         }
     }
 
+    /** One key figure in a list: grouped (for the filter), colored, optionally linking to the details. */
+    public record Figure(String group, String label, String value, String color, String link, String note) {
+        public static Figure of(String group, String label, String value, String color, String link) {
+            return new Figure(group, label, value, color, link, null);
+        }
+        public Figure withNote(String n) { return new Figure(group, label, value, color, link, n); }
+    }
+
+    /** The distinct groups of a list of figures, in order of first appearance. */
+    public static List<String> groupsOf(List<Figure> figures) {
+        return figures.stream().map(Figure::group).distinct().toList();
+    }
+
     public static final class Money {
         private Money() {}
         public static String format(BigDecimal v) {

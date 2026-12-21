@@ -6,16 +6,7 @@
 <main class="main">
     <h1>Dashboard</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
-    <div class="stats">
-        <div class="stat k-green"><div class="n" th:text="${d.activeStudents}">0</div><div class="l">Active students (of <span th:text="${d.students}"></span>)</div></div>
-        <div class="stat k-yellow"><div class="n" th:text="${d.openLeads}">0</div><div class="l"><a th:href="@{/admin/leads}">Open sales leads</a></div></div>
-        <div class="stat k-green"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(d.revenueThisMonth)}">0</div><div class="l">Revenue this month</div></div>
-        <div class="stat" th:classappend="${d.profitThisMonth.signum() < 0} ? 'k-red' : 'k-green'"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(d.profitThisMonth)}">0</div><div class="l"><a th:href="@{/admin/analytics/finance}">Profit this month</a></div></div>
-        <div class="stat k-red"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(d.studentsOwe)}">0</div><div class="l">Students owe</div></div>
-        <div class="stat k-red"><div class="n" th:text="${T(com.lmscrm.service.Charts.Money).format(d.teachersDue)}">0</div><div class="l"><a th:href="@{/admin/expenses(category=TEACHER,show=due)}">Due to teachers</a></div></div>
-        <div class="stat k-blue"><div class="n" th:text="${d.toGrade}">0</div><div class="l"><a th:href="@{/admin/submissions}">Submissions to grade</a></div></div>
-        <div class="stat" th:classappend="'k-' + ${d.averageGradeColor()}"><div class="n" th:text="${d.averageGradeLabel()}">–</div><div class="l"><a th:href="@{/admin/analytics/performance}">Average grade</a></div></div>
-    </div>
+    <div th:replace="~{fragments/layout :: figures(${d.figures}, ${d.groups()})}"></div>
     <div class="row">
         <div class="card">
             <h2>Revenue, last 6 months</h2>
@@ -38,7 +29,7 @@
             <div th:replace="~{fragments/layout :: stack(${d.leadPipeline})}"></div>
         </div>
     </div>
-    <div class="card">
+    <div class="card" id="attention">
         <h2>Students who need attention</h2>
         <p class="muted">Average below 60% or an overdue payment.</p>
         <p th:if="${d.atRisk.isEmpty()}">Everyone is on track.</p>

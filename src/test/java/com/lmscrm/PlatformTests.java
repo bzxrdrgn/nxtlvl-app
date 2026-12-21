@@ -76,7 +76,8 @@ class PlatformTests {
             mvc.perform(get("/admin/students/{id}", s.getId())).andExpect(status().isOk());
         }
         mvc.perform(get("/admin/performance")).andExpect(redirectedUrl("/admin/analytics/performance"));
-        mvc.perform(get("/admin")).andExpect(content().string(containsString("Students who need attention")));
+        mvc.perform(get("/admin")).andExpect(content().string(containsString("Students who need attention")))
+                .andExpect(content().string(containsString("Due to teachers"))).andExpect(content().string(containsString("data-group=\"Finance\"")));
         mvc.perform(get("/admin/students/export.csv")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("alice@student.local")));
     }

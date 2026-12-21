@@ -141,6 +141,12 @@ class LmsAndCrmTests {
         l = leads.save(l);
         mvc.perform(post("/admin/leads/{id}/stage", l.getId()).param("stage", "REACHED").with(csrf()).with(ADMIN));
         assertThat(leads.findById(l.getId()).orElseThrow().getStage()).isEqualTo(LeadStage.REACHED);
+        // Drag and drop on the board saves without a page reload.
+        mvc.perform(post("/admin/leads/{id}/stage", l.getId()).param("stage", "DISMISSED").header("X-Requested-With", "fetch")
+                        .with(csrf()).with(ADMIN))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.stage").value("DISMISSED"));
+        assertThat(leads.findById(l.getId()).orElseThrow().getStage()).isEqualTo(LeadStage.DISMISSED);
+        mvc.perform(get("/admin/leads").with(ADMIN)).andExpect(content().string(containsString("data-stage=\"DISMISSED\"")));
 
         mvc.perform(get("/admin/students/new").param("fromLead", l.getId().toString()).with(ADMIN))
                 .andExpect(content().string(containsString("nina@example.com")));

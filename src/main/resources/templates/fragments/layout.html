@@ -64,6 +64,27 @@
     <small class="muted" th:if="${p != null}" th:text="${p.rangeLabel}"></small>
 </div>
 
+<!-- Key figures as a list, with group filter chips and a search box (static/js/figures.js). -->
+<div th:fragment="figures(list, groups)" class="card figlist">
+    <div class="chips">
+        <button type="button" class="on" data-group="">All</button>
+        <button type="button" th:each="g : ${groups}" th:attr="data-group=${g}" th:text="${g}"></button>
+        <input type="search" placeholder="Filter…" aria-label="Filter figures">
+    </div>
+    <table class="figs">
+        <tr th:each="f : ${list}" th:attr="data-group=${f.group()}">
+            <td class="figbar"><span th:class="'f-' + ${f.color()}"></span></td>
+            <td><a th:if="${f.link() != null}" th:href="${f.link().startsWith('#')} ? ${f.link()} : @{${f.link()}}" th:text="${f.label()}"></a>
+                <span th:if="${f.link() == null}" th:text="${f.label()}"></span>
+                <div class="muted" style="font-size:13px" th:if="${f.note() != null}" th:text="${f.note()}"></div></td>
+            <td><span class="badge c-gray" th:text="${f.group()}"></span></td>
+            <td class="v" th:classappend="'t-' + ${f.color()}" th:text="${f.value()}"></td>
+        </tr>
+        <tr class="none hidden"><td colspan="4" class="muted">Nothing matches.</td></tr>
+    </table>
+    <script th:src="@{/js/figures.js}" defer></script>
+</div>
+
 <!-- A stacked bar with its legend. -->
 <div th:fragment="stack(b)">
     <p class="muted" th:if="${b.isEmpty()}">Nothing yet.</p>

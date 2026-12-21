@@ -84,6 +84,19 @@ public class AdminLeadController {
         return "redirect:/admin/leads";
     }
 
+    /** Drag and drop on the board: moves a card without reloading the page. */
+    @PostMapping(value = "/{id}/stage", headers = "X-Requested-With=fetch")
+    @ResponseBody
+    public java.util.Map<String, Object> stageFromBoard(@PathVariable Long id, @RequestParam LeadStage stage) {
+        Lead l = get(id);
+        l.setStage(stage);
+        leads.save(l);
+        java.util.Map<String, Object> counts = new java.util.LinkedHashMap<>();
+        for (LeadStage s : LeadStage.values()) counts.put(s.name(), leads.countByStage(s));
+        return java.util.Map.of("id", id, "stage", stage.name(), "signed", stage == LeadStage.SIGNED && l.getStudent() == null,
+                "counts", counts);
+    }
+
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
         leads.deleteById(id);
