@@ -40,12 +40,16 @@ public class TeacherPortalController {
     private final StorageService storage;
     private final AppUserRepository users;
     private final PasswordEncoder encoder;
+    private final CourseRepository courseRepo;
+    private final CourseKeys keys;
 
-    public TeacherPortalController(CourseAccess access, CourseService courseService, LmsService lms,
+    public TeacherPortalController(CourseRepository courseRepo, CourseKeys keys, CourseAccess access, CourseService courseService, LmsService lms,
                                    MaterialRepository materials, EnrollmentRepository enrollments,
                                    AnnouncementRepository announcements, CourseSectionRepository sections,
                                    SubmissionRepository submissions, StorageService storage,
                                    AppUserRepository users, PasswordEncoder encoder) {
+        this.courseRepo = courseRepo;
+        this.keys = keys;
         this.access = access;
         this.courseService = courseService;
         this.lms = lms;
@@ -99,7 +103,67 @@ public class TeacherPortalController {
     public String courses(Model model) {
         List<Course> mine = access.myCourses();
         model.addAttribute("rows", rows(mine, pending(mine)));
+        Set<Long> ids = new HashSet<>(mine.stream().map(Course::getId).toList());
+        model.addAttribute("lockable", courseRepo.findAllByOrderByTitleAsc().stream()
+                .filter(c -> c.isLocked() && !ids.contains(c.getId())).toList());
         return "teacher/courses";
+    }
+
+    /** Unlocks an existing course with its course key. */
+    @PostMapping("/courses/unlock")
+    public String unlock(@RequestParam Long courseId, @RequestParam String key, RedirectAttributes ra) {
+        Course c = courseService.get(courseId);
+        if (keys.unlock(c, access.currentTeacher(), key)) {
+            ra.addFlashAttribute("success", "Unlocked. You can now edit " + c.getTitle() + ".");
+            return "redirect:/teacher/courses/" + c.getId();
+        }
+        ra.addFlashAttribute("error", "That course key is not correct.");
+        return "redirect:/teacher/courses";
+    }
+
+    @GetMapping("/courses/new")
+    public String createForm(Model model) {
+        model.addAttribute("course", new Course());
+        return "teacher/course-form";
+    }
+
+    @GetMapping("/courses/{id}/edit")
+    public String editForm(@PathVariable Long id, Model model) {
+        model.addAttribute("course", access.check(courseService.get(id)));
+        return "teacher/course-form";
+    }
+
+    /**
+     * Creates a course (the teacher who creates it becomes its teacher) or saves one they can edit. Price and
+     * the assigned teacher stay with admins, because they drive payments and teacher pay.
+     */
+    @PostMapping("/courses/save")
+    public String save(@RequestParam(required = false) Long id, @RequestParam String title,
+                       @RequestParam(required = false) String description, @RequestParam(required = false) boolean published,
+                       @RequestParam(required = false) String courseKey, @RequestParam(required = false) boolean removeKey,
+                       Model model, RedirectAttributes ra) {
+        Course c = id == null ? new Course() : access.check(courseService.get(id));
+        String keyError = CourseKeys.validate(courseKey);
+        if (title == null || title.isBlank() || keyError != null) {
+            Course shown = new Course();
+            shown.setId(id);
+            shown.setTitle(title);
+            shown.setDescription(description);
+            shown.setPublished(published);
+            shown.setAccessKeyHash(c.getAccessKeyHash());
+            model.addAttribute("course", shown);
+            model.addAttribute("error", keyError != null ? keyError : "Please enter a title.");
+            model.addAttribute("keyError", keyError);
+            return "teacher/course-form";
+        }
+        c.setTitle(title.trim());
+        c.setDescription(description);
+        c.setPublished(published);
+        keys.apply(c, courseKey, removeKey);
+        if (id == null) c.setTeacher(access.currentTeacher());
+        c = courseRepo.save(c);
+        ra.addFlashAttribute("success", id == null ? "Course created. Add sections and content below." : "Course saved.");
+        return "redirect:/teacher/courses/" + c.getId();
     }
 
     /** The course builder, limited to the teacher's own course. */

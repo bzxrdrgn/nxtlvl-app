@@ -135,4 +135,66 @@ class TeacherPortalTests {
         mvc.perform(get("/admin/teachers").with(ADMIN)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Can sign in")));
     }
+
+    @Test
+    void courseKeysLetTeachersCreateAndUnlockCourses() throws Exception {
+        // A teacher with a sign-in and no courses.
+        mvc.perform(post("/admin/teachers/save").with(csrf()).with(ADMIN).param("fullName", "Kay Key")).andExpect(status().is3xxRedirection());
+        Teacher kay = teachers.findFirstByFullNameIgnoreCase("Kay Key").orElseThrow();
+        mvc.perform(post("/admin/teachers/{id}/account", kay.getId()).with(csrf()).with(ADMIN)
+                .param("email", "kay@teacher.test").param("password", "kay-password"));
+        RequestPostProcessor KAY = user("kay@teacher.test").roles("TEACHER");
+
+        // Kay creates a course and becomes its teacher; price stays 0 for an admin to set.
+        mvc.perform(post("/teacher/courses/save").with(csrf()).with(KAY).param("title", "Kay's Python").param("published", "true"))
+                .andExpect(status().is3xxRedirection());
+        Course mine = courses.findAllByOrderByTitleAsc().stream().filter(c -> c.getTitle().equals("Kay's Python")).findFirst().orElseThrow();
+        assertThat(mine.getTeacher().getId()).isEqualTo(kay.getId());
+        mvc.perform(get("/teacher/courses/{id}", mine.getId()).with(KAY)).andExpect(status().isOk());
+        mvc.perform(get("/teacher/courses/{id}/edit", mine.getId()).with(KAY)).andExpect(status().isOk());
+
+        // An admin puts a key on Spring Boot in Practice. Only the hash is stored.
+        Course spring = courses.findAllByOrderByTitleAsc().stream().filter(c -> c.getTitle().equals("Spring Boot in Practice")).findFirst().orElseThrow();
+        mvc.perform(post("/admin/courses/save").with(csrf()).with(ADMIN).param("id", spring.getId().toString())
+                .param("title", spring.getTitle()).param("price", "449").param("published", "true").param("courseKey", "short"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("at least 6 characters")));
+        mvc.perform(post("/admin/courses/save").with(csrf()).with(ADMIN).param("id", spring.getId().toString())
+                .param("title", spring.getTitle()).param("price", "449").param("published", "true").param("courseKey", "spring-key-1"))
+                .andExpect(status().is3xxRedirection());
+        spring = courses.findById(spring.getId()).orElseThrow();
+        assertThat(spring.getAccessKeyHash()).isNotNull().doesNotContain("spring-key-1");
+        assertThat(spring.getPrice()).isEqualByComparingTo("449");
+
+        // Kay can't open it until she unlocks it with the right key.
+        mvc.perform(get("/teacher/courses/{id}", spring.getId()).with(KAY)).andExpect(status().isNotFound());
+        mvc.perform(get("/teacher/courses").with(KAY)).andExpect(content().string(containsString("Spring Boot in Practice")));
+        mvc.perform(post("/teacher/courses/unlock").with(csrf()).with(KAY).param("courseId", spring.getId().toString()).param("key", "wrong-key"))
+                .andExpect(flash().attribute("error", "That course key is not correct."));
+        mvc.perform(get("/teacher/courses/{id}", spring.getId()).with(KAY)).andExpect(status().isNotFound());
+        mvc.perform(post("/teacher/courses/unlock").with(csrf()).with(KAY).param("courseId", spring.getId().toString()).param("key", "spring-key-1"))
+                .andExpect(redirectedUrl("/teacher/courses/" + spring.getId()));
+        mvc.perform(get("/teacher/courses/{id}", spring.getId()).with(KAY)).andExpect(status().isOk());
+
+        // Kay edits the details; the teacher, price and key stay unless she changes the key.
+        mvc.perform(post("/teacher/courses/save").with(csrf()).with(KAY).param("id", spring.getId().toString())
+                .param("title", "Spring Boot in Practice").param("description", "Updated by Kay").param("published", "true"))
+                .andExpect(status().is3xxRedirection());
+        Course after = courses.findById(spring.getId()).orElseThrow();
+        assertThat(after.getDescription()).isEqualTo("Updated by Kay");
+        assertThat(after.getPrice()).isEqualByComparingTo("449");
+        assertThat(after.getAccessKeyHash()).isEqualTo(spring.getAccessKeyHash());
+
+        // Courses without a key can't be unlocked.
+        Course sql = courses.findAllByOrderByTitleAsc().stream().filter(c -> c.getTitle().equals("SQL for Analysts")).findFirst().orElseThrow();
+        mvc.perform(post("/teacher/courses/unlock").with(csrf()).with(KAY).param("courseId", sql.getId().toString()).param("key", "anything"))
+                .andExpect(flash().attributeExists("error"));
+
+        // The admin takes the access away again; deleting the teacher also clears it.
+        mvc.perform(get("/admin/courses/{id}", spring.getId()).with(ADMIN)).andExpect(content().string(containsString("Kay Key")));
+        mvc.perform(post("/admin/courses/{id}/editors/{t}/remove", spring.getId(), kay.getId()).with(csrf()).with(ADMIN))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(get("/teacher/courses/{id}", spring.getId()).with(KAY)).andExpect(status().isNotFound());
+        mvc.perform(post("/admin/teachers/{id}/delete", kay.getId()).with(csrf()).with(ADMIN)).andExpect(status().is3xxRedirection());
+        assertThat(courses.findById(mine.getId()).orElseThrow().getTeacher()).isNull();
+    }
 }

@@ -4,10 +4,10 @@
 <body><div class="shell">
 <nav th:replace="~{fragments/layout :: teacherNav('courses')}"></nav>
 <main class="main">
-    <h1>My courses</h1>
+    <h1>My courses <a class="btn right" th:href="@{/teacher/courses/new}">Create course</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="card">
-        <p class="muted" th:if="${rows.isEmpty()}">You have no courses yet. An admin assigns courses to you.</p>
+        <p class="muted" th:if="${rows.isEmpty()}">You have no courses yet. Create one, or unlock an existing course with its key below.</p>
         <table th:unless="${rows.isEmpty()}">
             <tr><th>Course</th><th class="num">Students</th><th class="num">Sections</th><th>To grade</th><th>Visible to students</th></tr>
             <tr th:each="r : ${rows}">
@@ -19,4 +19,17 @@
             </tr>
         </table>
     </div>
+    <form class="card" method="post" th:action="@{/teacher/courses/unlock}" style="max-width:640px">
+        <h2>Unlock a course</h2>
+        <p class="muted">Got a course key from an admin or another teacher? Pick the course and enter its key to edit it.</p>
+        <p class="muted" th:if="${lockable.isEmpty()}">There are no other courses with a key right now.</p>
+        <th:block th:unless="${lockable.isEmpty()}">
+            <div class="grid2">
+                <div><label>Course</label><select name="courseId" required>
+                    <option th:each="c : ${lockable}" th:value="${c.id}" th:text="${c.title}"></option></select></div>
+                <div><label>Course key</label><input type="password" name="key" required autocomplete="off"></div>
+            </div>
+            <p><button class="btn">Unlock</button></p>
+        </th:block>
+    </form>
 </main></div></body></html>

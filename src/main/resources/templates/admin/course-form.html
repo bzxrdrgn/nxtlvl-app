@@ -14,6 +14,7 @@
             <option th:each="t : ${teachers}" th:value="${t.id}" th:text="${t.fullName}" th:selected="${course.teacher != null and t.id == course.teacher.id}"></option></select>
         <label>Price</label><input type="number" step="0.01" min="0" th:field="*{price}">
         <label><input type="checkbox" th:field="*{published}"> Visible to enrolled students</label>
+        <div th:replace="~{fragments/layout :: courseKeyFields(${course})}"></div>
         <p><button class="btn">Save</button> <a class="btn sec" th:href="@{/admin/courses}">Cancel</a></p>
     </form>
 </main></div></body></html>

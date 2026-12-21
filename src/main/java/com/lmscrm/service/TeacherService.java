@@ -58,7 +58,11 @@ public class TeacherService {
     public void delete(Long id) {
         Teacher t = get(id);
         AppUser account = t.getAccount();
-        for (Course c : courses.findByTeacherIdOrderByTitleAsc(id)) { c.setTeacher(null); courses.save(c); }
+        for (Course c : courses.findEditableBy(id)) {
+            if (c.getTeacher() != null && c.getTeacher().getId().equals(id)) c.setTeacher(null);
+            c.getEditors().removeIf(e -> e.getId().equals(id));
+            courses.save(c);
+        }
         for (Expense e : expenses.findByTeacherIdOrderByDueDateDesc(id)) { e.setTeacher(null); expenses.save(e); }
         teachers.delete(t);
         teachers.flush();

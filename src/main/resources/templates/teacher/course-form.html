@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Course')}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: teacherNav('courses')}"></nav>
+<main class="main">
+    <h1 th:text="${course.id == null} ? 'Create course' : 'Edit course'"></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <form class="card" th:action="@{/teacher/courses/save}" method="post">
+        <input type="hidden" name="id" th:value="${course.id}">
+        <label>Title</label><input name="title" th:value="${course.title}" required>
+        <label>Description</label><textarea name="description" th:text="${course.description}"></textarea>
+        <label><input type="checkbox" name="published" value="true" th:checked="${course.published}"> Visible to enrolled students</label>
+        <p class="muted" th:if="${course.id == null}">You'll be the course's teacher. An admin sets the price and enrolls students.</p>
+        <div th:replace="~{fragments/layout :: courseKeyFields(${course})}"></div>
+        <p><button class="btn" th:text="${course.id == null} ? 'Create course' : 'Save'">Save</button>
+            <a class="btn sec" th:href="${course.id == null} ? @{/teacher/courses} : @{/teacher/courses/{id}(id=${course.id})}">Cancel</a></p>
+    </form>
+</main></div></body></html>
