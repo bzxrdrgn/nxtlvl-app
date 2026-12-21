@@ -62,6 +62,15 @@
     </div>
 </nav>
 
+<div th:fragment="courseKeyFields(course)" class="keyfields">
+    <h2 style="margin-top:18px">Course key</h2>
+    <p class="muted">A password for this course. A teacher who enters it under My courses &rarr; Unlock a course can edit the course. Keys are stored encrypted, so they can't be shown again: write it down when you set it.</p>
+    <p th:if="${course.locked}"><span class="badge c-blue">A key is set</span></p>
+    <label th:text="${course.locked} ? 'New course key (leave empty to keep the current one)' : 'Course key (optional, 6+ characters)'">Course key</label>
+    <input type="text" name="courseKey" minlength="6" autocomplete="off">
+    <small class="t-red" th:if="${keyError}" th:text="${keyError}"></small>
+    <label th:if="${course.locked}"><input type="checkbox" name="removeKey" value="true"> Remove the key (teachers who already unlocked the course keep access)</label>
+</div>
 <div th:fragment="flash">
     <div class="flash ok" th:if="${success}" th:text="${success}"></div>
     <div class="flash err" th:if="${error}" th:text="${error}"></div>

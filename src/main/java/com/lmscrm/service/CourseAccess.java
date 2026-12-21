@@ -14,7 +14,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Who may work on which course. Admins may work on every course; a teacher only on the courses they teach.
+ * Who may work on which course. Admins may work on every course; a teacher only on the courses they teach or
+ * unlocked with the course key.
  * The shared LMS pages call {@link #check} before reading or changing a course.
  */
 @Component
@@ -45,11 +46,11 @@ public class CourseAccess {
     }
 
     /** The courses the signed-in teacher teaches. */
-    public List<Course> myCourses() { return courses.findByTeacherIdOrderByTitleAsc(currentTeacher().getId()); }
+    public List<Course> myCourses() { return courses.findEditableBy(currentTeacher().getId()); }
 
     /** Lets the request through, or answers "not found" when a teacher opens someone else's course. */
     public Course check(Course c) {
-        if (isTeacher() && (c.getTeacher() == null || !c.getTeacher().getId().equals(currentTeacher().getId())))
+        if (isTeacher() && !c.canEdit(currentTeacher()))
             throw new NotFoundException("Course");
         return c;
     }

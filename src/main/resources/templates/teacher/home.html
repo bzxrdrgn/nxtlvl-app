@@ -10,7 +10,7 @@
     <div th:replace="~{fragments/layout :: ribbon(${tabs})}"></div>
 
     <section class="card panel" role="tabpanel" data-panel="courses">
-        <p class="muted" th:if="${courses.isEmpty()}">You have no courses yet. An admin assigns courses to you.</p>
+        <p class="muted" th:if="${courses.isEmpty()}">You have no courses yet. Create one or unlock one under My courses.</p>
         <div th:each="r : ${courses}" class="line">
             <div><a th:href="@{/teacher/courses/{id}(id=${r.course().id})}" th:text="${r.course().title}"></a><br>
                 <small class="muted" th:text="${r.students()} + ' students · ' + ${r.sections()} + ' sections'"></small></div>

@@ -9,13 +9,14 @@
     <div class="card">
         <p class="muted" th:if="${rows.isEmpty()}">No courses yet.</p>
         <table th:unless="${rows.isEmpty()}">
-            <tr><th>Course</th><th class="num">Price</th><th class="num">Students</th><th class="num">Sections</th><th>Visible to students</th></tr>
+            <tr><th>Course</th><th class="num">Price</th><th class="num">Students</th><th class="num">Sections</th><th>Visible to students</th><th>Course key</th></tr>
             <tr th:each="r : ${rows}">
                 <td><a th:href="@{/admin/courses/{id}(id=${r.key.id})}" th:text="${r.key.title}"></a></td>
                 <td class="num" th:text="${r.key.price}"></td>
                 <td class="num" th:text="${r.value[0]}"></td>
                 <td class="num" th:text="${r.value[1]}"></td>
                 <td><span class="badge" th:classappend="${r.key.published} ? 'c-green' : 'c-gray'" th:text="${r.key.published} ? 'Visible' : 'Hidden'"></span></td>
+                <td><span class="badge" th:classappend="${r.key.locked} ? 'c-blue' : 'c-gray'" th:text="${r.key.locked} ? 'Set' : 'None'"></span></td>
             </tr>
         </table>
     </div>

@@ -6,10 +6,15 @@
 <main class="main">
     <h1><span th:text="${course.title}"></span>
         <span class="badge" th:classappend="${course.published} ? 'c-green' : 'c-gray'" th:text="${course.published} ? 'Visible to students' : 'Hidden'"></span>
-        <a class="btn sec sm right" th:if="${base == '/admin'}" th:href="@{/admin/courses/{id}/edit(id=${course.id})}">Edit details</a></h1>
+        <a class="btn sec sm right" th:href="@{__${base}__/courses/{id}/edit(id=${course.id})}">Edit details</a></h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
     <p class="muted" th:text="${course.description}"></p>
     <p class="muted" th:if="${course.teacher}">Teacher: <a th:if="${base == '/admin'}" th:href="@{/admin/teachers/{id}(id=${course.teacher.id})}" th:text="${course.teacher.fullName}"></a><span th:unless="${base == '/admin'}" th:text="${course.teacher.fullName}"></span></p>
+    <div class="muted" style="margin:0 0 14px"><span class="badge" th:classappend="${course.locked} ? 'c-blue' : 'c-gray'" th:text="${course.locked} ? 'Course key set' : 'No course key'"></span>
+        <th:block th:unless="${course.editors.isEmpty()}"> Also edited by (unlocked with the key):
+            <th:block th:each="e, st : ${course.editors}"><span th:text="${e.fullName}"></span><form class="inline" method="post" th:if="${base == '/admin'}"
+                th:action="@{/admin/courses/{c}/editors/{t}/remove(c=${course.id},t=${e.id})}" onsubmit="return confirm('Take away this teacher\'s access to the course?')"><button class="btn sec sm" title="Remove access">&times;</button></form><span th:unless="${st.last}">, </span></th:block>
+        </th:block></div>
 
     <p class="muted" th:if="${outline.isEmpty()}">Start by adding a section (a week, module or chapter), then add videos, files, readings and assignments to it.</p>
 

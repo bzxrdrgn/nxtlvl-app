@@ -28,11 +28,13 @@ public class AdminCourseController {
     private final CourseSectionRepository sections;
     private final StorageService storage;
     private final TeacherRepository teachers;
+    private final CourseKeys keys;
 
     public AdminCourseController(CourseRepository courses, CourseService courseService, LmsService lms,
                                  MaterialRepository materials, EnrollmentRepository enrollments,
                                  AnnouncementRepository announcements, CourseSectionRepository sections,
-                                 StorageService storage, TeacherRepository teachers) {
+                                 StorageService storage, TeacherRepository teachers, CourseKeys keys) {
+        this.keys = keys;
         this.teachers = teachers;
         this.courses = courses;
         this.courseService = courseService;
@@ -72,9 +74,16 @@ public class AdminCourseController {
 
     @PostMapping("/save")
     public String save(@Valid @ModelAttribute("course") Course form, BindingResult result,
-                       @RequestParam(required = false) Long teacherId, RedirectAttributes ra) {
-        if (result.hasErrors()) return "admin/course-form";
+                       @RequestParam(required = false) Long teacherId, @RequestParam(required = false) String courseKey,
+                       @RequestParam(required = false) boolean removeKey, Model model, RedirectAttributes ra) {
+        String keyError = CourseKeys.validate(courseKey);
+        if (keyError != null) model.addAttribute("keyError", keyError);
+        if (result.hasErrors() || keyError != null) {
+            if (form.getId() != null) form.setAccessKeyHash(courseService.get(form.getId()).getAccessKeyHash());
+            return "admin/course-form";
+        }
         Course c = form.getId() == null ? new Course() : courseService.get(form.getId());
+        keys.apply(c, courseKey, removeKey);
         c.setTitle(form.getTitle());
         c.setDescription(form.getDescription());
         c.setPrice(form.getPrice());
@@ -123,6 +132,14 @@ public class AdminCourseController {
             announcements.save(a);
             ra.addFlashAttribute("success", "Announcement posted.");
         }
+        return "redirect:/admin/courses/" + id;
+    }
+
+    /** Takes away the edit access a teacher got with the course key. */
+    @PostMapping("/{id}/editors/{teacherId}/remove")
+    public String removeEditor(@PathVariable Long id, @PathVariable Long teacherId, RedirectAttributes ra) {
+        keys.revoke(courseService.get(id), teacherId);
+        ra.addFlashAttribute("success", "Access removed.");
         return "redirect:/admin/courses/" + id;
     }
 
