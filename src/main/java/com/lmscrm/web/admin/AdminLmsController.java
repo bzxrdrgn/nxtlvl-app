@@ -103,13 +103,13 @@ public class AdminLmsController {
                           @RequestParam(required = false) String storedName, @RequestParam(required = false) String fileName,
                           @RequestParam(required = false) String contentType,
                           @RequestParam(required = false) LocalDate dueDate, @RequestParam(required = false) Double maxScore,
-                          RedirectAttributes ra) {
+                          @RequestParam(required = false) boolean exam, RedirectAttributes ra) {
         CourseSection s = section(id);
         try {
             FileUploads.Upload up = type == ContentType.FILE || type == ContentType.ASSIGNMENT
                     ? uploads.accept(file, storedName, fileName, contentType) : null;
-            ContentItem it = lms.addItem(s, type, title, body, youtube, up, dueDate, maxScore);
-            ra.addFlashAttribute("success", type.getLabel() + " \u201c" + it.getTitle() + "\u201d added.");
+            ContentItem it = lms.addItem(s, type, title, body, youtube, up, dueDate, maxScore, exam);
+            ra.addFlashAttribute("success", it.getKindLabel() + " \u201c" + it.getTitle() + "\u201d added.");
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());
         }
@@ -120,10 +120,11 @@ public class AdminLmsController {
     public String editItem(HttpServletRequest req, @PathVariable Long id, @RequestParam(required = false) String title,
                            @RequestParam(required = false) String body, @RequestParam(required = false) String youtube,
                            @RequestParam(required = false) LocalDate dueDate, @RequestParam(required = false) Double maxScore,
-                           @RequestParam(required = false) String returnTo, RedirectAttributes ra) {
+                           @RequestParam(required = false) String returnTo, @RequestParam(required = false) Boolean exam,
+                           RedirectAttributes ra) {
         ContentItem it = item(id);
         try {
-            lms.updateItem(id, title, body, youtube, dueDate, maxScore);
+            lms.updateItem(id, title, body, youtube, dueDate, maxScore, it.isAssignment() ? Boolean.TRUE.equals(exam) : null);
             ra.addFlashAttribute("success", "Saved.");
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());

@@ -31,6 +31,7 @@ public class SearchController {
             new Page("Finance analytics", "/admin/analytics/finance", "finance analytics charts cash flow profit trend"),
             new Page("LMS dashboard", "/admin/lms", "lms learning dashboard"),
             new Page("Courses", "/admin/courses", "courses classes content sections videos"),
+            new Page("Calendar", "/admin/calendar", "calendar schedule lessons timetable deadlines exams"),
             new Page("To grade", "/admin/submissions", "grade hand-ins submissions homework queue"),
             new Page("Gradebook", "/admin/grades", "grades gradebook scores marks"),
             new Page("Performance analytics", "/admin/analytics/performance", "performance analytics median average grades"),
@@ -40,6 +41,7 @@ public class SearchController {
     private static final List<Page> STUDENT_PAGES = List.of(
             new Page("Dashboard", "/student", "home overview dashboard"),
             new Page("My courses", "/student/courses", "courses classes"),
+            new Page("Calendar", "/student/calendar", "calendar schedule lessons timetable deadlines exams"),
             new Page("Assignments", "/student/assignments", "assignments homework hand-in to do"),
             new Page("My grades", "/student/grades", "grades scores marks"),
             new Page("Profile", "/student/profile", "profile account password settings"));
@@ -47,6 +49,7 @@ public class SearchController {
     private static final List<Page> TEACHER_PAGES = List.of(
             new Page("Dashboard", "/teacher", "home overview dashboard"),
             new Page("My courses", "/teacher/courses", "courses classes content sections videos"),
+            new Page("Calendar", "/teacher/calendar", "calendar schedule lessons timetable deadlines exams attendance"),
             new Page("To grade", "/teacher/submissions", "grade hand-ins submissions homework queue"),
             new Page("Profile", "/teacher/profile", "profile account password settings"));
 

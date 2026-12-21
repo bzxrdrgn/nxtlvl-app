@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Lessons · ' + ${course.title})}"></head>
+<body><div class="shell">
+<nav th:replace="~{fragments/layout :: lmsNav('courses')}"></nav>
+<main class="main">
+    <p class="muted"><a th:href="@{__${base}__/courses/{id}(id=${course.id})}" th:text="'← ' + ${course.title}"></a></p>
+    <h1>Lessons &amp; attendance <a class="btn sec sm right" th:href="@{__${base}__/calendar(course=${course.id})}">Calendar</a></h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <form class="card" method="post" th:action="@{__${base}__/courses/{id}/lessons(id=${course.id})}">
+        <h2>Schedule lessons</h2>
+        <div class="grid2">
+            <div><label>Title</label><input name="title" placeholder="Lesson"></div>
+            <div><label>Location or online link (optional)</label><input name="location" placeholder="Room 2, or https://meet…"></div>
+            <div><label>Date</label><input type="date" name="date" th:value="${today}" required></div>
+            <div class="grid2" style="gap:12px">
+                <div><label>Starts (optional)</label><input type="time" name="start"></div>
+                <div><label>Ends (optional)</label><input type="time" name="end"></div>
+            </div>
+            <div><label>Repeat</label><select name="weeks">
+                <option value="1">Just once</option>
+                <option th:each="n : ${#numbers.sequence(2, 52)}" th:value="${n}" th:text="'Every week, ' + ${n} + ' lessons'"></option></select></div>
+            <div><label>Notes (optional)</label><input name="notes"></div>
+        </div>
+        <p><button class="btn">Schedule</button></p>
+    </form>
+
+    <div class="card">
+        <h2 th:text="'Upcoming (' + ${upcoming.size()} + ')'">Upcoming</h2>
+        <p class="muted" th:if="${upcoming.isEmpty()}">No lessons scheduled.</p>
+        <div class="line" th:each="l : ${upcoming}">
+            <div><a th:href="@{__${base}__/lessons/{id}(id=${l.id})}" th:text="${l.title}"></a><br>
+                <small class="muted" th:text="${#temporals.format(l.date, 'EEE d MMM yyyy')} + (${l.timeLabel != ''} ? ' · ' + ${l.timeLabel} : '') + (${l.location != null} ? ' · ' + ${l.location} : '')"></small></div>
+            <span class="badge c-blue" th:text="${l.date == today} ? 'Today' : 'Scheduled'"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="card">
+            <h2 th:text="'Past lessons (' + ${past.size()} + ')'">Past lessons</h2>
+            <p class="muted" th:if="${past.isEmpty()}">No past lessons yet.</p>
+            <div class="line" th:each="l : ${past}" th:with="s=${summaries.get(l.id)}">
+                <div><a th:href="@{__${base}__/lessons/{id}(id=${l.id})}" th:text="${l.title}"></a><br>
+                    <small class="muted" th:text="${#temporals.format(l.date, 'EEE d MMM yyyy')} + (${l.timeLabel != ''} ? ' · ' + ${l.timeLabel} : '')"></small></div>
+                <span th:if="${s == null}" class="badge c-gray">Not taken</span>
+                <span th:if="${s != null}" class="badge" th:classappend="'c-' + ${s.color}" th:text="${s.present + s.late} + ' of ' + ${s.present + s.late + s.absent} + ' attended'"></span>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Attendance by student</h2>
+            <p class="muted">Present and late count as attended; excused absences are left out. <span class="badge c-green">90%+</span> <span class="badge c-yellow">75–89%</span> <span class="badge c-red">below 75%</span></p>
+            <p class="muted" th:if="${students.isEmpty()}">Nobody is enrolled yet.</p>
+            <table th:unless="${students.isEmpty()}">
+                <tr><th>Student</th><th class="num">Present</th><th class="num">Late</th><th class="num">Absent</th><th class="num">Excused</th><th class="num">Rate</th></tr>
+                <tr th:each="r : ${students}">
+                    <td th:text="${r.student().fullName}"></td>
+                    <td class="num" th:text="${r.summary().present}"></td>
+                    <td class="num" th:text="${r.summary().late}"></td>
+                    <td class="num" th:text="${r.summary().absent}"></td>
+                    <td class="num" th:text="${r.summary().excused}"></td>
+                    <td class="num"><span class="badge" th:classappend="'c-' + ${r.summary().color}" th:text="${r.summary().rateLabel}"></span></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</main></div></body></html>

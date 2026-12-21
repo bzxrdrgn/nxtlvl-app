@@ -1,6 +1,10 @@
 package com.lmscrm.service;
 
 import com.lmscrm.config.SeedProperties;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.util.HashMap;
+import java.util.Map;
 import com.lmscrm.domain.*;
 import com.lmscrm.repository.*;
 import org.slf4j.Logger;
@@ -35,6 +39,11 @@ public class DataSeeder implements ApplicationRunner {
     private final PasswordEncoder encoder;
     private final TransactionTemplate tx;
     private final TeacherService teacherService;
+    private LessonService lessonService;
+
+    /** Set separately so the seeder's long constructor stays as it is. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLessonService(LessonService lessonService) { this.lessonService = lessonService; }
 
     public DataSeeder(SeedProperties props, AppUserRepository users, CourseRepository courses,
                       EnrollmentRepository enrollments, GradeRepository grades, PaymentRepository payments,
@@ -136,6 +145,26 @@ public class DataSeeder implements ApplicationRunner {
         CourseSection sqlBasics = lms.addSection(sql, "Module 1 · SELECT basics", null);
         ContentItem sqlQuiz = lms.addItem(sqlBasics, ContentType.ASSIGNMENT, "Quiz · Filtering rows",
                 "Answer the five questions in the reading.", null, null, today.minusDays(5), 10.0);
+        lms.addItem(sqlBasics, ContentType.ASSIGNMENT, "Final exam · Reporting queries",
+                "Two hours, open notes. Bring your laptop.", null, null, today.plusDays(12), 100.0, true);
+
+        // Weekly Java lessons: three already held (with attendance), five to come.
+        LocalDate firstLesson = today.minusWeeks(3).with(DayOfWeek.TUESDAY);
+        var javaLessons = lessonService.schedule(java, "Java class", firstLesson, LocalTime.of(18, 0),
+                LocalTime.of(19, 30), "Room 2", null, 8);
+        AttendanceStatus[][] marks = {
+                {AttendanceStatus.PRESENT, AttendanceStatus.PRESENT, AttendanceStatus.PRESENT},
+                {AttendanceStatus.PRESENT, AttendanceStatus.LATE, AttendanceStatus.ABSENT},
+                {AttendanceStatus.PRESENT, AttendanceStatus.EXCUSED, AttendanceStatus.PRESENT}};
+        AppUser[] javaStudents = {alice, bob, eva};
+        for (int w = 0; w < 3; w++) {
+            if (!javaLessons.get(w).getDate().isBefore(today)) break;
+            Map<Long, String> st = new HashMap<>();
+            for (int i = 0; i < javaStudents.length; i++) st.put(javaStudents[i].getId(), marks[w][i].name());
+            lessonService.saveRegister(javaLessons.get(w), st, Map.of());
+        }
+        lessonService.schedule(sql, "SQL workshop", today.plusDays(2), LocalTime.of(10, 0), LocalTime.of(12, 0),
+                "https://meet.example.com/sql", null, 4);
 
         lms.submit(alice, hw1, "System.out.println(\"Hello, \" + name);", null);
         lms.submit(bob, hw1, "My answer is attached in class.", null);

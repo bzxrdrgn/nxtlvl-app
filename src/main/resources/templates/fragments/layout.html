@@ -25,6 +25,7 @@
     <div class="group">LMS</div>
     <a th:href="@{/admin/lms}" th:classappend="${active == 'lmsdash'} ? 'on'">LMS dashboard</a>
     <a th:href="@{/admin/courses}" th:classappend="${active == 'courses'} ? 'on'">Courses</a>
+    <a th:href="@{/admin/calendar}" th:classappend="${active == 'calendar'} ? 'on'">Calendar</a>
     <a th:href="@{/admin/submissions}" th:classappend="${active == 'submissions'} ? 'on'">To grade</a>
     <a th:href="@{/admin/grades}" th:classappend="${active == 'grades'} ? 'on'">Gradebook</a>
     <a th:href="@{/admin/analytics/performance}" th:classappend="${active == 'perf'} ? 'on'">Performance analytics</a>
@@ -41,6 +42,7 @@
     <div th:replace="~{fragments/layout :: tools('/teacher/search')}"></div>
     <a th:href="@{/teacher}" th:classappend="${active == 'home'} ? 'on'">Dashboard</a>
     <a th:href="@{/teacher/courses}" th:classappend="${active == 'courses'} ? 'on'">My courses</a>
+    <a th:href="@{/teacher/calendar}" th:classappend="${active == 'calendar'} ? 'on'">Calendar</a>
     <a th:href="@{/teacher/submissions}" th:classappend="${active == 'submissions'} ? 'on'">To grade</a>
     <a th:href="@{/teacher/profile}" th:classappend="${active == 'profile'} ? 'on'">Profile</a>
     <div class="who">
@@ -54,6 +56,7 @@
     <div th:replace="~{fragments/layout :: tools('/student/search')}"></div>
     <a th:href="@{/student}" th:classappend="${active == 'home'} ? 'on'">Dashboard</a>
     <a th:href="@{/student/courses}" th:classappend="${active == 'courses'} ? 'on'">My courses</a>
+    <a th:href="@{/student/calendar}" th:classappend="${active == 'calendar'} ? 'on'">Calendar</a>
     <a th:href="@{/student/assignments}" th:classappend="${active == 'assignments'} ? 'on'">Assignments</a>
     <a th:href="@{/student/grades}" th:classappend="${active == 'grades'} ? 'on'">My grades</a>
     <a th:href="@{/student/profile}" th:classappend="${active == 'profile'} ? 'on'">Profile</a>
