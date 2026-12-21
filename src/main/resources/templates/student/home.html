@@ -11,7 +11,7 @@
     <div class="ribbon" role="tablist" aria-label="Dashboard sections">
         <button type="button" role="tab" data-tab="assignments" aria-selected="true">
             <span class="rl">Assignments</span>
-            <span class="rv" th:classappend="${todoCount > 0} ? 't-yellow' : 't-green'" th:text="${todoCount} + ' to do'"></span></button>
+            <span class="rv" th:classappend="'t-gray'" th:text="${todoCount} + ' to do'"></span></button>
         <button type="button" role="tab" data-tab="grades" aria-selected="false">
             <span class="rl">Grades</span>
             <span class="rv" th:classappend="'t-' + ${averageColor}" th:text="${averageLabel} + ' average'"></span></button>

@@ -243,7 +243,7 @@ public class LmsService {
         }
         public String getColor() {
             if (grade != null) return grade.getColor();
-            if (submission != null) return "blue";
+            if (submission != null) return "green";
             return item.isPastDue() ? "red" : "gray";
         }
     }
